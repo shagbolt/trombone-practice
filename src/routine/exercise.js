@@ -8,7 +8,7 @@
  */
 import { mergeDefaults } from '../store/store.js';
 import { parseNote, parseNoteParts } from '../theory/notes.js';
-import { parsePattern, parseMeter, patternSpan } from '../theory/pattern.js';
+import { parsePattern, parseMeter, patternSpan, patternBeats } from '../theory/pattern.js';
 import { VOICINGS } from '../theory/chords.js';
 
 /**
@@ -18,6 +18,8 @@ import { VOICINGS } from '../theory/chords.js';
  * @property {string} pattern      see theory/pattern.js
  * @property {number} beat         default note length in beats
  * @property {string} meter        "4/4", "3/4", "2/4" …
+ * @property {number} pickup       beats of the pattern played before the first
+ *                                 downbeat (an anacrusis); 0 = starts on beat 1
  * @property {number} tempo        quarter notes per minute
  * @property {number} reps         how many keys to play
  * @property {{ rule: 'down' | 'up' | 'list', keys: string[] }} transpose
@@ -36,6 +38,7 @@ export const EXERCISE_DEFAULTS = {
   pattern: '0:4',
   beat: 1,
   meter: '4/4',
+  pickup: 0,
   tempo: 72,
   reps: 12,
   transpose: { rule: 'down', keys: [] },
@@ -79,7 +82,13 @@ export function validateExercise(ex) {
   const { events, errors: patternErrors } = parsePattern(ex.pattern, ex.beat);
   for (const e of patternErrors) errors.push(e.index ? `Pattern, item ${e.index}: ${e.message}` : `Pattern: ${e.message}`);
 
-  if (!parseMeter(ex.meter)) errors.push(`Meter "${ex.meter}" isn't supported (use 2/4, 3/4, 4/4 …)`);
+  const meter = parseMeter(ex.meter);
+  if (!meter) errors.push(`Meter "${ex.meter}" isn't supported (use 2/4, 3/4, 4/4 …)`);
+  if (!(ex.pickup >= 0)) errors.push('The pickup can’t be negative');
+  else if (meter && ex.pickup >= meter.beats - 1e-9) errors.push(`The pickup must be shorter than a bar (${meter.beats} beats)`);
+  else if (ex.pickup > 0 && !patternErrors.length && ex.pickup >= patternBeats(events) - 1e-9) {
+    errors.push('The pickup is as long as the whole pattern: there’s nothing left for the downbeat');
+  }
   if (!(ex.beat > 0)) errors.push('Default note length must be more than 0 beats');
   if (!(ex.tempo >= 20 && ex.tempo <= 300)) errors.push('Tempo must be between 20 and 300');
   if (!(Number.isInteger(ex.reps) && ex.reps >= 1)) errors.push('Repetitions must be a whole number, 1 or more');

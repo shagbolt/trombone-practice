@@ -110,7 +110,7 @@ The score becomes an ordinary exercise that you can edit like any other:
 | Notes, rests, ties | The pattern, in semitones from the start note. Tied notes are joined. |
 | Time signature | The meter. 6/8 becomes 3/4, which has the same bar length, and the metronome then clicks quarter notes. Bars that aren't a whole number of quarter notes (5/8, 7/8) can't be imported. |
 | Tempo marking | The tempo. Without one, the tempo is 72. |
-| Pickup bar | Rests are added in front, so the first note lands on the right beat after the count-in. |
+| Pickup bar | The exercise's **Pickup** setting. Any rests at the start of the pickup bar are dropped. |
 | Title | The exercise name, and the routine name if you import one file. |
 
 **Set afterwards in the editor:** how it moves through the keys, the range, the reps and the backing chord. A score doesn't contain these, so the usual defaults apply: down a half step, 12 keys, major chord.
@@ -164,6 +164,7 @@ Every field except `pattern` has a default, so leave out anything you don't need
 | `range.floor` / `.ceiling` | `'Bb0'` / `'F4'` | No note of the pattern may go outside these. |
 | `range.onLimit` | `'stop'` | `'stop'` ends the exercise; `'reverse'` turns around (for a key list, `'reverse'` skips keys that don't fit). |
 | `countInBars` | `1` | Clicks before the first key. |
+| `pickup` | `0` | Beats of the pattern played before beat 1 (see below). Must be shorter than a bar. |
 | `restBars` | `1` | Bars between keys, while you hear the next chord. |
 | `keySignature` | `true` | Set to `false` for chromatic material (accidentals written on the notes). |
 | `backing.voicing` | `'major'` | `'root'`, `'fifth'`, `'major'`, `'minor'`, `'dom7'`. |
@@ -178,6 +179,16 @@ Every field except `pattern` has a default, so leave out anything you don't need
 - Add `:beats` for a length other than the default: `0:4`, `r:2`, `7:1/2`, `4:1.5`.
 - `|` is optional and only for readability. Real bar lines come from the meter, and long notes are tied across them automatically.
 - Each pattern is padded with rest to a whole bar.
+
+**Pickups.** Set `pickup` (in the editor: **Timing → Pickup**) to the number of beats before the downbeat. Those first beats of the pattern then play:
+- at the end of the count-in, for the first key;
+- at the end of the rest bars, for every later key.
+
+For example, `"pattern": "-5 | 0 4 7 12 | 0:4", "pickup": 1` with start note `Bb2` plays an F on beat 4, then a B♭ arpeggio from the downbeat.
+
+The notation draws the pickup as a short first bar. Bar lines, metronome accents and key changes all stay on the downbeat.
+
+A pickup always gets at least one bar of count-in. With no rest bars between keys, the next key's pickup goes at the end of the previous pattern's last bar. If that bar has no room, an extra bar is added.
 
 Interval cheat sheet: m2 1, M2 2, m3 3, M3 4, P4 5, tritone 6, P5 7, m6 8, M6 9, m7 10, M7 11, octave 12. On the harmonic series above a pedal, partials 2–8 are 0, 7, 12, 16, 19, 22, 24.
 

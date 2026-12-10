@@ -153,6 +153,7 @@ export function createRoutinesView(store, player) {
       keyName: step.keyName,
       meter: exercise.meter,
       keySignature: exercise.keySignature,
+      pickup: exercise.pickup,
       barsPerLine: 2, // big notes for the music stand
     });
     notation.render(abc, eventForNote);

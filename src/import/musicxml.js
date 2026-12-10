@@ -19,8 +19,7 @@
  *
  * What's read: the first part that has notes, staff 1, the first voice.
  * Chords keep their first written note; grace and cue notes are skipped; tied
- * notes are joined; a pickup bar is padded with a rest so the bar lines still
- * line up. Repeats aren't expanded. Everything skipped is reported as a
+ * notes are joined; a pickup bar becomes the exercise's pickup setting. Repeats aren't expanded. Everything skipped is reported as a
  * warning so nothing disappears silently.
  *
  * Needs a DOMParser (every browser has one; the tests use happy-dom).
@@ -224,13 +223,15 @@ export function scoreToExercise(xmlText, { fileName = '' } = {}) {
     }
   }
 
-  // ── Pickup bar: pad the front so later bar lines line up ───
+  // ── Pickup bar ─────────────────────────────────────────────
   // Notation apps mark a pickup with implicit="yes"; a short first bar
   // followed by more bars is treated as one too. A short single bar isn't.
-  const pickup = barBeats - firstMeasureBeats;
-  if (pickup > 1e-6 && firstMeasureBeats > 0 && (pickupMarked || measures.length > 1)) {
-    joined.unshift({ midi: null, name: null, beats: pickup, tieStart: false, tieStop: false });
-    warnings.add('The pickup bar starts with a rest, so the first note falls in the right place after the count-in.');
+  const short = barBeats - firstMeasureBeats > 1e-6 && firstMeasureBeats > 0;
+  const pickup = short && (pickupMarked || measures.length > 1) ? firstMeasureBeats : 0;
+  // Rests at the start of the pickup bar just shorten the pickup.
+  let pickupLeft = pickup;
+  while (pickupLeft > 1e-6 && joined.length && joined[0].midi === null && joined[0].beats <= pickupLeft + 1e-6) {
+    pickupLeft -= /** @type {{ beats: number }} */ (joined.shift()).beats;
   }
 
   // Trailing rests add nothing (the player pads to the bar anyway).
@@ -260,9 +261,11 @@ export function scoreToExercise(xmlText, { fileName = '' } = {}) {
   // ── Build the pattern text ─────────────────────────────────
   const beat = mostCommonLength(joined);
   const tokens = [];
-  let pos = 0;
+  let pos = pickupLeft > 1e-6 ? barBeats - pickupLeft : 0; // beats into the bar
+  let started = false;
   for (const e of joined) {
-    if (pos > 1e-6 && Math.abs(pos / barBeats - Math.round(pos / barBeats)) < 1e-6) tokens.push('|');
+    if (started && Math.abs(pos / barBeats - Math.round(pos / barBeats)) < 1e-6) tokens.push('|');
+    started = true;
     const base = e.midi === null ? 'r' : String(e.midi - startMidi);
     tokens.push(Math.abs(e.beats - beat) < 1e-6 ? base : `${base}:${formatBeats(e.beats)}`);
     pos += e.beats;
@@ -277,6 +280,7 @@ export function scoreToExercise(xmlText, { fileName = '' } = {}) {
     meter,
     tempo: Math.round(Math.min(300, Math.max(20, tempo ?? 72))),
   };
+  if (pickupLeft > 1e-6) exercise.pickup = pickupLeft;
   if (key?.minor) {
     // The app's key signatures are major only: write the accidentals on the
     // notes instead, and back the minor tonic with a minor chord.

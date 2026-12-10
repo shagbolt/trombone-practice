@@ -77,12 +77,15 @@ function abcPitch(letter, octave) {
  *   meter?: string,
  *   keySignature?: boolean,
  *   barsPerLine?: number,
+ *   pickup?: number,
  * }} opts
+ *   pickup: beats before the first bar line, drawn as a short first bar
+ *   (not counted in barsPerLine).
  * @returns {{ abc: string, eventForNote: number[], bars: number }}
  *   eventForNote[i] is the pattern event drawn by the i-th note/rest symbol
  *   (−1 for padding rests), so the player can highlight the right symbols.
  */
-export function patternToAbc({ events, startMidi, keyName, meter = '4/4', keySignature = true, barsPerLine = 4 }) {
+export function patternToAbc({ events, startMidi, keyName, meter = '4/4', keySignature = true, barsPerLine = 4, pickup = 0 }) {
   const key = keySignatureFor(keyName);
   const tonic = nameAtMidi(key, startMidi);
   const sig = keySignature ? keyAccidentals(key) : {};
@@ -94,7 +97,9 @@ export function patternToAbc({ events, startMidi, keyName, meter = '4/4', keySig
   const eventForNote = [];
   /** accidentals in force in the current bar, by "letter+octave" */
   let barState = new Map();
-  let pos = 0; // beats into the current bar
+  // beats into the current bar; a pickup bar starts part-way through one
+  let pos = pickup > EPS && pickup < beatsPerBar ? beatsPerBar - pickup : 0;
+  let inPickup = pos > 0;
   let bars = 0;
   let prevLen = 1;
 
@@ -116,10 +121,11 @@ export function patternToAbc({ events, startMidi, keyName, meter = '4/4', keySig
     prevLen = len;
     pos += len;
     if (pos > beatsPerBar - EPS) {
-      bars++;
+      if (!inPickup) bars++;
+      inPickup = false;
       pos = 0;
       barState = new Map();
-      out.push(bars % barsPerLine === 0 ? ' |\n' : ' |');
+      out.push(bars > 0 && bars % barsPerLine === 0 ? ' |\n' : ' |');
     }
   }
 

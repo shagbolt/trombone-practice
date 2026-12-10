@@ -87,15 +87,16 @@ describe('scoreToExercise', () => {
     expect(exercise.pattern).toBe('0 4:1 7 0:3');
   });
 
-  it('pads a pickup bar so the downbeats line up', () => {
+  it('turns a pickup bar into the pickup setting', () => {
     const xml = score({
       time: [3, 4],
       measures: [[note('F2', q)], [note('Bb2', q), note('D3', q), note('F3', q)], [note('Bb3', 3 * q)]],
     });
     const { exercise, warnings } = scoreToExercise(xml);
     expect(exercise.start).toBe('F2');
-    expect(exercise.pattern).toBe('r:2 0 | 5 9 12 | 17:3');
-    expect(warnings.some((w) => w.includes('pickup'))).toBe(true);
+    expect(exercise.pattern).toBe('0 | 5 9 12 | 17:3');
+    expect(exercise.pickup).toBe(1);
+    expect(warnings).toEqual([]);
   });
 
   it('keeps the first note of chords, drops grace notes, second voice and other parts — with warnings', () => {
@@ -145,11 +146,16 @@ describe('scoreToExercise', () => {
     expect(parsed.events.reduce((t, e) => t + e.beats, 0)).toBeCloseTo(4);
   });
 
-  it('pads a pickup marked implicit even when it is the only bar, but not an ordinary short bar', () => {
+  it('treats a bar marked implicit as a pickup even when it is the only bar, but not an ordinary short bar', () => {
     const short = score({ measures: [[note('F2', q), note('Bb2', q)]] });
-    expect(scoreToExercise(short).exercise.pattern).toBe('0 5');
+    expect(scoreToExercise(short).exercise.pickup).toBeUndefined();
     const marked = short.replace('<measure number="1">', '<measure number="0" implicit="yes">');
-    expect(scoreToExercise(marked).exercise.pattern).toBe('r:2 0 5');
+    expect(scoreToExercise(marked).exercise).toMatchObject({ pattern: '0 5', pickup: 2 });
+  });
+
+  it('leaves rests at the start of a pickup bar out of the pickup', () => {
+    const xml = score({ measures: [[note('r', 2 * q), note('F2', q)], [note('Bb2', 4 * q)]] });
+    expect(scoreToExercise(xml).exercise).toMatchObject({ pattern: '0 | 5:4', pickup: 1 });
   });
 
   it('uses the key signature’s tonic as the start note, so a pickup on the 5th is -5', () => {
@@ -159,7 +165,8 @@ describe('scoreToExercise', () => {
     }).replace('<measure number="1">', '<measure number="0" implicit="yes">');
     const { exercise } = scoreToExercise(xml);
     expect(exercise.start).toBe('Bb2');
-    expect(exercise.pattern).toBe('r:3 -5 | 0 4 7 12 | 0:4');
+    expect(exercise.pattern).toBe('-5 | 0 4 7 12 | 0:4');
+    expect(exercise.pickup).toBe(1);
     expect(exercise.keySignature).toBeUndefined();
     expect(playable(exercise)).toEqual([]);
   });

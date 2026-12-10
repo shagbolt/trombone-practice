@@ -38,6 +38,20 @@ describe('patternToAbc', () => {
     expect(body(render('0:4', 'C5', 'C'))).toBe("c4 |]");
   });
 
+  it('draws a pickup as a short first bar, with accidentals reset at its bar line', () => {
+    // 3/4, a one-beat pickup: | F, | B,, D, F, | B,,3 |]
+    expect(body(render('-5 | 0 4 7 | 0:3', 'Bb2', 'Bb', { meter: '3/4', pickup: 1 }))).toBe('F,, | B,, D, F, | B,,3 |]');
+    // An eighth-note pickup is off the beat, so it isn't beamed to anything.
+    expect(body(render('-5:0.5 0:4', 'Bb2', 'Bb', { pickup: 0.5 }))).toBe('F,,/2 | B,,4 |]');
+    // The C flat in the pickup doesn't carry into bar 1.
+    expect(body(render('1 2:4', 'Bb2', 'Bb', { pickup: 1 }))).toBe('_C, | C,4 |]');
+  });
+
+  it('does not count the pickup bar towards bars per line', () => {
+    const r = render('-5 | 0:4 | 0:4 | 0:4', 'Bb2', 'Bb', { pickup: 1, barsPerLine: 2 });
+    expect(body(r)).toBe('F,, | B,,4 | B,,4 |\n B,,4 |]');
+  });
+
   it('adds accidentals only when needed and resets them each bar', () => {
     // In Bb: E natural needs "=", then is remembered within the bar.
     expect(body(render('6 6 5 6 | 6', 'Bb2', 'Bb'))).toBe('=E, E, _E, =E, | =E, z3 |]');

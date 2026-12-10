@@ -80,7 +80,11 @@ export function createSettingsView(store, player) {
     };
 
     const when = result.exportedAt ? ` from ${new Date(result.exportedAt).toLocaleString()}` : '';
+    // replaceChildren() would write null as text, so build through h().
     importPanel.replaceChildren(
+      ...h(
+        'div',
+        null,
       h('strong', null, result.kind === 'backup' ? `Backup${when}: ${routinesText} and settings` : `${fileName}: ${routinesText}`),
       h('ul', null, ...result.routines.map((r) => h('li', null, `${r.name} (${r.exercises.length} exercise${r.exercises.length === 1 ? '' : 's'})`))),
       ...importMessages(result).map(([heading, items]) =>
@@ -101,6 +105,8 @@ export function createSettingsView(store, player) {
         result.kind === 'backup' ? h('button', { type: 'button', class: 'control danger', onclick: replaceAll }, 'Replace everything') : null,
         h('button', { type: 'button', class: 'control', onclick: close }, 'Cancel'),
       ),
+    
+      ).childNodes,
     );
     importPanel.hidden = false;
   }

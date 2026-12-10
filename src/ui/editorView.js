@@ -27,6 +27,14 @@ const NOTE_LENGTHS = [
   { value: 2, label: '𝅗𝅥 2 beats' },
 ];
 const METERS = ['2/4', '3/4', '4/4', '5/4', '6/4'].map((m) => ({ value: m, label: m }));
+
+/** 0 → "None", 1 → "1 beat", 1.5 → "1½ beats", 0.5 → "½ beat". @param {number} v */
+function formatPickup(v) {
+  if (!v) return 'None';
+  const whole = Math.floor(v);
+  const frac = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' }[Math.round((v - whole) * 4) / 4] ?? '';
+  return `${whole || ''}${frac} beat${v > 1 ? 's' : ''}`;
+}
 const KEY_PRESETS = {
   'Circle of 4ths': 'Bb Eb Ab Db Gb B E A D G C F',
   'Circle of 5ths': 'C G D A E B Gb Db Ab Eb Bb F',
@@ -254,6 +262,7 @@ export function createEditorView(store, player) {
       keyName: first.keyName,
       meter: ex.meter,
       keySignature: ex.keySignature,
+      pickup: ex.pickup,
       barsPerLine: 2,
     });
     previewNotation.render(abc, eventForNote);
@@ -308,6 +317,11 @@ export function createEditorView(store, player) {
         },
       });
       return labelled(label, c.el);
+    };
+    /** @param {HTMLElement} field @param {string} hint */
+    const withHint = (field, hint) => {
+      field.append(h('span', { class: 'hint' }, hint));
+      return field;
     };
     const flag = (label, path, value) => {
       const c = toggle({
@@ -406,6 +420,10 @@ export function createEditorView(store, player) {
           { class: 'field-grid' },
           number('Tempo', 'tempo', ex.tempo, 30, 240, 2, (v) => `♩ = ${v}`),
           number('Count-in bars', 'countInBars', ex.countInBars, 0, 4),
+          withHint(
+            number('Pickup', 'pickup', ex.pickup, 0, 11.75, ex.beat < 0.5 ? 0.25 : 0.5, formatPickup),
+            'Beats of the pattern played before beat 1, at the end of the count-in or rest bars.',
+          ),
           number('Rest bars between keys', 'restBars', ex.restBars, 0, 4),
         ),
       ),

@@ -167,3 +167,55 @@ describe('validateExercise', () => {
     expect(validateExercise(ex({ start: 'F4', pattern: '0 4' }))[0]).toMatch(/outside the range/);
   });
 });
+
+describe('pickup', () => {
+  // Bb arpeggio with an F pickup: 1 beat before the downbeat, then 4 + 4 beats.
+  const e = ex({ start: 'Bb2', pattern: '-5 | 0 4 7 12 | 0:4', pickup: 1, reps: 3, countInBars: 1, restBars: 1 });
+  const t = buildTimeline(e);
+
+  it('plays the pickup in the last beat of the count-in and rest bars', () => {
+    expect(validateExercise(e)).toEqual([]);
+    expect(t.countInBeats).toBe(4);
+    expect(t.patternBars).toBe(2);
+    expect(t.downbeats).toEqual([4, 16, 28]); // same as with no pickup
+    expect(t.stepStarts).toEqual([3, 15, 27]); // one beat earlier
+    expect(t.notes.filter((n) => n.stepIndex === 0).map((n) => n.beat)).toEqual([3, 4, 5, 6, 7, 8]);
+  });
+
+  it('changes the chord at the start of the rest bar, before the pickup', () => {
+    expect(t.chordChanges.map((c) => c.beat)).toEqual([0, 12, 24]);
+    expect(t.totalBeats).toBe(28 + 8);
+  });
+
+  it('keeps metronome accents on the downbeat', () => {
+    const accents = t.clicks.filter((c) => c.accent).map((c) => c.beat);
+    expect(accents).toEqual(expect.arrayContaining([4, 8, 12, 16]));
+    expect(accents).not.toContain(3);
+  });
+
+  it('with no rest bars, leaves room in the last bar for the next pickup', () => {
+    // 1 + 4 beats: the downbeat bar is full, so the next pickup needs an extra bar.
+    const full = buildTimeline(ex({ pattern: '-5 | 0 4 7 12', pickup: 1, reps: 2, restBars: 0 }));
+    expect(full.patternBars).toBe(2);
+    expect(full.stepStarts).toEqual([3, 11]);
+    expect(full.chordChanges.map((c) => c.beat)).toEqual([0, 11]); // as the pickup starts
+    // 1 + 3 beats: the last beat of the bar is free, so no extra bar.
+    const room = buildTimeline(ex({ pattern: '-5 | 0 4 7', pickup: 1, reps: 2, restBars: 0 }));
+    expect(room.patternBars).toBe(1);
+    expect(room.stepStarts).toEqual([3, 7]);
+    const lastOfFirst = room.notes.filter((n) => n.stepIndex === 0).at(-1);
+    expect(lastOfFirst.beat + 1).toBeLessThanOrEqual(room.stepStarts[1]);
+  });
+
+  it('always gets at least one bar of count-in', () => {
+    const t0 = buildTimeline(ex({ pattern: '-5:0.5 0:4', pickup: 0.5, countInBars: 0, meter: '3/4' }));
+    expect(t0.countInBeats).toBe(3);
+    expect(t0.stepStarts[0]).toBe(2.5);
+  });
+
+  it('validates the pickup length', () => {
+    expect(validateExercise(ex({ pattern: '0 0 0 0 0', pickup: 4 }))).toEqual([expect.stringMatching(/shorter than a bar/)]);
+    expect(validateExercise(ex({ pattern: '0', pickup: 1 }))).toEqual([expect.stringMatching(/nothing left/)]);
+    expect(validateExercise(ex({ pattern: '0 0', pickup: -1 }))).toEqual([expect.stringMatching(/negative/)]);
+  });
+});
