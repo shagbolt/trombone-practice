@@ -2,7 +2,12 @@
 /**
  * The rhythm section's sounds: synthesized bass, electric piano and drums.
  *
- *     bass · piano · drums  →  band volume  →  master (engine.js)
+ *     bass ─→ bass level  ─┐
+ *     piano → piano level ─┼→  band volume  →  master (engine.js)
+ *     drums → drums level ─┘
+ *
+ * The three level sliders use an audio taper: 0.6 is the built-in balance
+ * (0 dB), 1 is about +9 dB, 0.3 about −12 dB, 0 silent.
  *
  * It only makes sounds when told to: the routine player calls play() once
  * per beat with that beat's hits from routine/grooves.js and their exact
@@ -14,15 +19,30 @@ import { getMasterInput } from './engine.js';
 import { PART_GROUP } from '../routine/grooves.js';
 
 /** @typedef {{ bass: boolean, piano: boolean, drums: boolean }} BandMix */
+/** @typedef {{ bass: number, piano: number, drums: number }} BandLevels */
+
+const UNITY = 0.6;
+/** Slider 0…1 → dB, with 0.6 = 0 dB. @param {number} v */
+export function levelToDb(v) {
+  return v <= 0.001 ? -80 : 40 * Math.log10(v / UNITY);
+}
 
 export function createBand() {
   /** @type {ReturnType<typeof build> | null} */
   let kit = null;
   let volume = 0.5;
+  /** @type {BandLevels} */
+  let levels = { bass: UNITY, piano: UNITY, drums: UNITY };
 
   /** Build the instruments on first use (they need the AudioContext). */
   function build() {
-    const out = new Tone.Volume(toDb(volume)).connect(getMasterInput());
+    const master = new Tone.Volume(toDb(volume)).connect(getMasterInput());
+    const groups = {
+      bass: new Tone.Volume(levelToDb(levels.bass)).connect(master),
+      piano: new Tone.Volume(levelToDb(levels.piano)).connect(master),
+      drums: new Tone.Volume(levelToDb(levels.drums)).connect(master),
+    };
+    let out = groups.bass;
     // Bass: a round triangle with a plucky low-pass envelope.
     const bass = new Tone.MonoSynth({
       oscillator: { type: 'triangle' },
@@ -31,17 +51,19 @@ export function createBand() {
       filterEnvelope: { attack: 0.003, decay: 0.18, sustain: 0.35, release: 0.2, baseFrequency: 160, octaves: 2.6 },
       volume: -4,
     }).connect(out);
+    out = groups.piano;
     // Piano: an FM "electric piano" (bell-like attack, decaying tone).
     const piano = new Tone.PolySynth(Tone.FMSynth, {
       harmonicity: 3,
       modulationIndex: 1.6,
       oscillator: { type: 'sine' },
-      envelope: { attack: 0.004, decay: 1.4, sustain: 0.12, release: 0.6 },
+      envelope: { attack: 0.004, decay: 1.6, sustain: 0.25, release: 0.6 },
       modulation: { type: 'sine' },
       modulationEnvelope: { attack: 0.002, decay: 0.35, sustain: 0, release: 0.2 },
-      volume: -17,
+      volume: -10,
     }).connect(out);
     piano.maxPolyphony = 24;
+    out = groups.drums;
 
     const kick = new Tone.MembraneSynth({
       pitchDecay: 0.04,
@@ -75,7 +97,7 @@ export function createBand() {
       envelope: { attack: 0.001, decay: 0.05, sustain: 0 },
       volume: -12,
     }).connect(out);
-    return { out, bass, piano, kick, snare, hat, ride, rim };
+    return { master, groups, bass, piano, kick, snare, hat, ride, rim };
   }
 
   const ensure = () => (kit ??= build());
@@ -143,7 +165,16 @@ export function createBand() {
     /** @param {number} v 0…1 (the player's Chord slider) */
     setVolume(v) {
       volume = v;
-      kit?.out.volume.rampTo(toDb(v), 0.05);
+      kit?.master.volume.rampTo(toDb(v), 0.05);
+    },
+
+    /** @param {BandLevels} next each instrument's level (sliders, 0…1) */
+    setMix(next) {
+      levels = { ...levels, ...next };
+      if (!kit) return;
+      for (const g of /** @type {const} */ (['bass', 'piano', 'drums'])) {
+        kit.groups[g].volume.rampTo(levelToDb(levels[g]), 0.05);
+      }
     },
   };
 }

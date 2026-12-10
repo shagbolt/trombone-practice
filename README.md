@@ -61,7 +61,9 @@ Open **Routines**, pick one, and tap **Play**.
 - **Tempo, metronome and volume.** Tempo − / + works while playing and resets to the written tempo for each exercise. The metronome switch can be turned on and off as it plays, and there are separate volumes for the backing and the click.
 - **Backing.** Choose what plays under you:
   - **Drone:** the sustained chord.
-  - **Rock, Swing, Bossa nova or Ballad:** a synthesized rhythm section of bass, electric piano and drums. Switch any of the three on or off.
+  - **Rock, Swing, Bossa nova or Ballad:** a synthesized rhythm section of bass, electric piano and drums. Each instrument has an on/off button and its own level slider. 60% is the built-in balance; 100% is about 9 dB louder. The **Backing** slider sets the whole band's volume.
+
+  An exercise can choose its own style in the editor (**Backing chord → Style**). The player switches to that style when the exercise starts, and you can still change it while practising. Exercises left on **Player's choice** keep whatever is selected.
 
   The band follows each key change, stays silent during the count-in and keeps playing through the rest bars. Its bass and piano notes come from the backing chord itself, so a just-tuned chord stays just in the band too. The only exception is the swing bass's half-step lead-in to the next key. The grooves work in any meter, and you can change style or instruments while it plays.
 - **Chord octave** moves the drone or band chord up or down by up to two octaves from each exercise's own setting. It's handy when a low routine puts the drone too low to hear. It applies to every routine, and you can change it while playing.
@@ -178,6 +180,7 @@ Every field except `pattern` has a default, so leave out anything you don't need
 | `backing.seventh` | `'7/4'` | `'7/4'` or `'9/5'` for a just Dom 7. |
 | `backing.octaveDouble` | `false` | Add the root an octave up. |
 | `backing.register` | `0` | Octaves to move the chord from the pattern's start pitch (−2 … +1). |
+| `backing.style` | `'any'` | `'any'` keeps the player's current backing. `'drone'`, `'rock'`, `'swing'`, `'bossa'` or `'ballad'` switches to it when the exercise starts. |
 
 **Pattern format.** Write space-separated numbers of semitones from `start`:
 - `0` is the start pitch, `12` is an octave up, `-5` is a fourth down.

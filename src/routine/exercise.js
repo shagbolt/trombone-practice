@@ -10,6 +10,7 @@ import { mergeDefaults } from '../store/store.js';
 import { parseNote, parseNoteParts } from '../theory/notes.js';
 import { parsePattern, parseMeter, patternSpan, patternBeats } from '../theory/pattern.js';
 import { VOICINGS } from '../theory/chords.js';
+import { GROOVES } from './grooves.js';
 
 /**
  * @typedef {Object} Exercise
@@ -28,7 +29,10 @@ import { VOICINGS } from '../theory/chords.js';
  * @property {number} restBars     silent bars between keys (you hear the next chord)
  * @property {boolean} keySignature show the key signature (off for chromatic material)
  * @property {{ voicing: string, tuning: 'just' | 'equal', seventh: '7/4' | '9/5',
- *              octaveDouble: boolean, register: number }} backing
+ *              octaveDouble: boolean, register: number, style: string }} backing
+ *           style: 'any' keeps whatever the player is set to; otherwise a style
+ *           from routine/grooves.js ('drone', 'swing' …) that the player
+ *           switches to when this exercise starts
  */
 
 /** @type {Exercise} */
@@ -46,7 +50,7 @@ export const EXERCISE_DEFAULTS = {
   countInBars: 1,
   restBars: 1,
   keySignature: true,
-  backing: { voicing: 'major', tuning: 'just', seventh: '7/4', octaveDouble: false, register: 0 },
+  backing: { voicing: 'major', tuning: 'just', seventh: '7/4', octaveDouble: false, register: 0, style: 'any' },
 };
 
 /**
@@ -94,6 +98,9 @@ export function validateExercise(ex) {
   if (!(Number.isInteger(ex.reps) && ex.reps >= 1)) errors.push('Repetitions must be a whole number, 1 or more');
   if (!(ex.countInBars >= 0 && ex.restBars >= 0)) errors.push('Count-in and rest bars can’t be negative');
   if (!VOICINGS[ex.backing.voicing]) errors.push(`Unknown backing chord "${ex.backing.voicing}"`);
+  if (ex.backing.style !== 'any' && !GROOVES.some((g) => g.value === ex.backing.style)) {
+    errors.push(`Unknown backing style "${ex.backing.style}" (use ${GROOVES.map((g) => g.value).join(', ')} or any)`);
+  }
   if (!['down', 'up', 'list'].includes(ex.transpose.rule)) errors.push(`Unknown transposition "${ex.transpose.rule}"`);
 
   if (ex.transpose.rule === 'list') {

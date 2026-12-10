@@ -219,3 +219,11 @@ describe('pickup', () => {
     expect(validateExercise(ex({ pattern: '0 0', pickup: -1 }))).toEqual([expect.stringMatching(/negative/)]);
   });
 });
+
+describe('backing style', () => {
+  it('defaults to the player’s choice and checks the name', () => {
+    expect(ex({}).backing.style).toBe('any');
+    expect(validateExercise(ex({ backing: { style: 'swing' } }))).toEqual([]);
+    expect(validateExercise(ex({ backing: { style: 'polka' } }))).toEqual([expect.stringMatching(/Unknown backing style "polka"/)]);
+  });
+});

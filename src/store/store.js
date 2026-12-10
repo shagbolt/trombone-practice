@@ -52,6 +52,8 @@ export const DEFAULT_SETTINGS = {
     backingStyle: 'drone',
     /** which instruments a groove uses */
     band: { bass: true, piano: true, drums: true },
+    /** each instrument's level, 0 … 1 (0.6 = as balanced; see audio/band.js) */
+    mix: { bass: 0.6, piano: 0.6, drums: 0.6 },
   },
   /** @type {any[]} see routine/exercise.js for the format */
   routines: structuredClone(STARTER_ROUTINES),

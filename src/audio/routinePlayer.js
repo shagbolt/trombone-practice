@@ -214,6 +214,11 @@ export function createRoutinePlayer(store) {
     }
     tempo = exercise.tempo;
     transport.bpm.value = tempo;
+    // An exercise with its own backing style switches the player to it.
+    const style = exercise.backing.style;
+    if (style && style !== 'any' && store.get().player.backingStyle !== style) {
+      store.update((s) => (s.player.backingStyle = style));
+    }
     if (timeline) {
       transport.timeSignature = timeline.beatsPerBar;
       schedule();
@@ -313,10 +318,12 @@ export function createRoutinePlayer(store) {
   store.subscribe((s) => {
     metronome.setVolume(s.player.clickVolume);
     band.setVolume(s.player.backingVolume);
+    band.setMix(s.player.mix);
     if (timeline) backing.update(chordConfig(stepIndex));
   });
   metronome.setVolume(store.get().player.clickVolume);
   band.setVolume(store.get().player.backingVolume);
+  band.setMix(store.get().player.mix);
 
   return {
     load,

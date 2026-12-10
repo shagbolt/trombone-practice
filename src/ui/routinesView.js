@@ -111,7 +111,27 @@ export function createRoutinesView(store, player) {
       }),
     ]),
   );
-  const bandRow = h('div', { class: 'row band-row' }, ...Object.values(bandToggles).map((t) => t.el));
+  /** One level slider per instrument, beside its on/off switch. */
+  const mixSliders = Object.fromEntries(
+    /** @type {const} */ (['bass', 'piano', 'drums']).map((part) => [
+      part,
+      slider({
+        label: `${part[0].toUpperCase() + part.slice(1)} level`,
+        min: 0,
+        max: 1,
+        step: 0.01,
+        value: store.get().player.mix[part],
+        format: (v) => `${Math.round(v * 100)}%`,
+        onChange: (v) => store.update((s) => (s.player.mix[part] = v)),
+      }),
+    ]),
+  );
+  const bandRow = h(
+    'div',
+    { class: 'band-mix' },
+    ...Object.keys(bandToggles).map((part) => h('div', { class: 'mix-row' }, bandToggles[part].el, mixSliders[part].el)),
+  );
+  const styleNote = h('p', { class: 'hint', hidden: true });
   const OCTAVE_LABELS = { '-2': '2 oct down', '-1': '1 oct down', 0: 'As written', 1: '1 oct up', 2: '2 oct up' };
   const chordOctave = stepper({
     label: 'Chord octave',
@@ -165,6 +185,7 @@ export function createRoutinesView(store, player) {
       section(
         'Backing',
         backingStyle.el,
+        styleNote,
         bandRow,
         labelled('Chord octave', chordOctave.el),
         h('p', { class: 'hint' }, 'Moves the drone or band chord up or down from each exercise’s own setting.'),
@@ -240,6 +261,7 @@ export function createRoutinesView(store, player) {
       case 'load':
         renderKey();
         renderState();
+        syncBacking(store.get());
         break;
       case 'state':
       case 'tempo':
@@ -306,7 +328,12 @@ export function createRoutinesView(store, player) {
     backingStyle.set(s.player.backingStyle);
     chordOctave.set(s.player.chordOctave);
     for (const [part, t] of Object.entries(bandToggles)) t.set(s.player.band[part]);
+    for (const [part, sl] of Object.entries(mixSliders)) sl.set(s.player.mix[part]);
     bandRow.hidden = s.player.backingStyle === 'drone';
+    const own = player.getState().exercise?.backing.style;
+    const label = GROOVES.find((g) => g.value === own)?.label;
+    styleNote.hidden = !label;
+    styleNote.textContent = label ? `This exercise starts with ${label} (set in the editor).` : '';
   }
   syncBacking(store.get());
 

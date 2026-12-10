@@ -100,3 +100,14 @@ describe('grooveBeat', () => {
     expect(piano.every((x) => x.freqs.length === 1)).toBe(true);
   });
 });
+
+describe('band levels', async () => {
+  // band.js imports Tone, which needs no AudioContext just to load.
+  const { levelToDb } = await import('../src/audio/band.js');
+  it('uses an audio taper with 0.6 as the built-in balance', () => {
+    expect(levelToDb(0.6)).toBeCloseTo(0, 6);
+    expect(levelToDb(1)).toBeCloseTo(8.87, 1);
+    expect(levelToDb(0.3)).toBeCloseTo(-12.04, 1);
+    expect(levelToDb(0)).toBe(-80);
+  });
+});

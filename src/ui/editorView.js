@@ -16,6 +16,7 @@ import { buildTimeline } from '../routine/sequence.js';
 import { blankExercise, duplicateRoutine, moveItem, copyName } from '../routine/library.js';
 import { patternToAbc, keySignatureFor } from '../notation/abc.js';
 import { VOICINGS, REGISTERS } from '../theory/chords.js';
+import { GROOVES } from '../routine/grooves.js';
 import { SEVENTH_OPTIONS } from '../theory/tuning.js';
 import { nameAtMidi, prettyNote } from '../theory/notes.js';
 import { scoresToExercises, filesToBytes, importMessages } from '../import/importFile.js';
@@ -466,6 +467,16 @@ export function createEditorView(store, player) {
       ),
       section(
         'Backing chord',
+        withHint(
+          choice(
+            'Style',
+            'backing.style',
+            [{ value: 'any', label: 'Player’s choice' }, ...GROOVES.map((g) => ({ value: g.value, label: g.label }))],
+            ex.backing.style,
+            3,
+          ),
+          'The player switches to this style when the exercise starts. You can still change it while practising.',
+        ),
         choice(
           'Chord',
           'backing.voicing',

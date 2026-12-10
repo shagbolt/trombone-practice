@@ -891,6 +891,27 @@ textarea.text-input {
   padding-left: 22px;
 }
 
+/* Band mix: on/off switch beside each instrument's level slider. */
+.band-mix {
+  display: grid;
+  gap: 8px;
+}
+.mix-row {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.mix-row .toggle {
+  width: 100%;
+}
+.mix-row .slider-label {
+  display: none;
+}
+.mix-row .slider {
+  grid-template-columns: minmax(0, 1fr) 4em;
+}
+
 /* ── Touch polish ─────────────────────────────────────────── */
 
 /* No hover on an iPad: give every press visible feedback instead. */
@@ -929,8 +950,10 @@ body {
   }
 }
 
-/* Let grid columns shrink below their content's natural width (no sideways scroll). */
-.screen {
+/* Let grid columns shrink below their content's natural width (no sideways
+   scroll). :where() gives this zero specificity, so the two-column layouts
+   above still apply on wide screens. */
+:where(.screen) {
   grid-template-columns: minmax(0, 1fr);
 }
 .screen > *,
