@@ -16,11 +16,20 @@
  *   'note'   { stepIndex, eventIndex } the note to highlight (−1 = none)
  *   'beat'   { beat, beatInBar, countIn, countInLeft }
  *   'tempo'  tempo changed
+ *
+ * Backing: either a sustained chord (a second drone) or a rhythm-section
+ * groove (audio/band.js playing routine/grooves.js). Both follow the same
+ * chord changes; the drone is muted while a groove plays. The groove is
+ * worked out one beat at a time, so changing the style, instruments or chord
+ * octave takes effect on the next beat.
  */
 import * as Tone from 'tone';
 import { unlockAudio } from './engine.js';
 import { createDrone } from './drone.js';
 import { createMetronome } from './metronome.js';
+import { createBand } from './band.js';
+import { grooveBeat } from '../routine/grooves.js';
+import { buildChord } from '../theory/chords.js';
 import { normalizeExercise, validateExercise } from '../routine/exercise.js';
 import { buildTimeline } from '../routine/sequence.js';
 import { patternBeats } from '../theory/pattern.js';
@@ -33,6 +42,7 @@ export const TEMPO_LIMITS = { min: 30, max: 240 };
 export function createRoutinePlayer(store) {
   const transport = Tone.getTransport();
   const metronome = createMetronome();
+  const band = createBand();
   // The backing chord is a second drone with its own fades and volume.
   const backing = createDrone({
     root: 'Bb2',
@@ -77,13 +87,44 @@ export function createRoutinePlayer(store) {
       root: nameAtMidi(keySignatureFor(step.keyName), step.startMidi),
       voicing: b.voicing,
       octaveDouble: b.octaveDouble,
-      register: b.register,
+      register: b.register + (s.player.chordOctave ?? 0),
       tuning: b.tuning,
       seventh: b.seventh,
       a4: s.a4,
-      volume: s.player.backingVolume,
+      // The drone is silent while a groove plays (it still tracks the chord).
+      volume: s.player.backingStyle === 'drone' ? s.player.backingVolume : 0,
       timbre: s.drone.timbre,
     };
+  }
+
+  /** Which key's chord is sounding at a beat. @param {number} beat */
+  function stepAt(beat) {
+    let idx = 0;
+    for (const ch of timeline.chordChanges) if (ch.beat <= beat + 1e-9) idx = ch.stepIndex;
+    return idx;
+  }
+
+  /**
+   * Play the groove for one beat (not during the count-in).
+   * @param {number} beat
+   * @param {number} time
+   */
+  function playGroove(beat, time) {
+    const s = store.get();
+    const style = s.player.backingStyle;
+    if (!style || style === 'drone') return;
+    const t = timeline;
+    const idx = stepAt(beat);
+    const next = stepAt(beat + 1);
+    const chord = buildChord(chordConfig(idx)).map((x) => x.freq);
+    const hits = grooveBeat(style, {
+      beatInBar: beat % t.beatsPerBar,
+      beatsPerBar: t.beatsPerBar,
+      beatIndex: beat - t.countInBeats,
+      chord,
+      nextRoot: next !== idx ? buildChord(chordConfig(next))[0].freq : null,
+    });
+    band.play(hits, time, 60 / transport.bpm.value, s.player.band);
   }
 
   /** Put the whole exercise on the Transport. */
@@ -96,6 +137,7 @@ export function createRoutinePlayer(store) {
       transport.schedule((time) => {
         // Count-in clicks always sound; the rest follow the metronome switch.
         if (c.countIn || store.get().player.metronome) metronome.click(time, c.accent);
+        if (!c.countIn) playGroove(c.beat, time);
         draw(time, () =>
           emit('beat', {
             beat: c.beat,
@@ -125,6 +167,7 @@ export function createRoutinePlayer(store) {
 
     transport.schedule((time) => {
       backing.stop(time);
+      band.silence(time);
       draw(time, finishExercise);
     }, at(t.totalBeats));
   }
@@ -157,6 +200,7 @@ export function createRoutinePlayer(store) {
    */
   function load(r, index = 0) {
     if (status === 'playing') backing.stop();
+    band.silence();
     transport.cancel(0);
     resetTransport();
     routine = r;
@@ -195,6 +239,7 @@ export function createRoutinePlayer(store) {
     if (status !== 'playing') return;
     transport.pause();
     backing.stop();
+    band.silence();
     setStatus('paused');
   }
 
@@ -203,6 +248,7 @@ export function createRoutinePlayer(store) {
     if (!timeline) return;
     const wasPlaying = status === 'playing';
     if (wasPlaying) backing.stop();
+    band.silence();
     resetTransport();
     status = 'ready';
     backing.update(chordConfig(0));
@@ -256,6 +302,7 @@ export function createRoutinePlayer(store) {
   /** Stop completely and forget the routine (e.g. when it's deleted). */
   function unload() {
     if (status === 'playing') backing.stop();
+    band.silence();
     transport.cancel(0);
     resetTransport();
     routine = exercise = timeline = null;
@@ -265,9 +312,11 @@ export function createRoutinePlayer(store) {
   // Follow settings changes (A4, sound, volumes) while loaded.
   store.subscribe((s) => {
     metronome.setVolume(s.player.clickVolume);
+    band.setVolume(s.player.backingVolume);
     if (timeline) backing.update(chordConfig(stepIndex));
   });
   metronome.setVolume(store.get().player.clickVolume);
+  band.setVolume(store.get().player.backingVolume);
 
   return {
     load,

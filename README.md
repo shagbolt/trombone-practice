@@ -51,14 +51,20 @@ Each chord tile shows its deviation from ET. The 7/4 vs 9/5 choice only appears 
 
 Open **Routines**, pick one, and tap **Play**.
 
-- **What you see and hear.** The current pattern appears in bass clef, transposed to the current key, and the note you should be on is highlighted. The backing chord is sustained underneath and a status line reads something like "Rep 3 of 12 — key of A".
+- **What you see and hear.** The current pattern appears in bass clef, transposed to the current key, and the note you should be on is highlighted. The backing plays underneath (see below) and a status line reads something like "Rep 3 of 12 — key of A".
 - **Count-in and rest bars.** The count-in always clicks. In the rest bars between keys, the next key's chord and notation appear early, so you hear and see it before you play.
 - **Controls.**
   - **Play/Pause.**
   - **⟲ Restart** goes back to the first key.
   - **Next key** skips ahead. After the last key it moves to the next exercise.
   - **‹ ›** move between exercises.
-- **Tempo, metronome and volume.** Tempo − / + works while playing and resets to the written tempo for each exercise. The metronome switch can be turned on and off as it plays, and there are separate volumes for the chord and the click.
+- **Tempo, metronome and volume.** Tempo − / + works while playing and resets to the written tempo for each exercise. The metronome switch can be turned on and off as it plays, and there are separate volumes for the backing and the click.
+- **Backing.** Choose what plays under you:
+  - **Drone:** the sustained chord.
+  - **Rock, Swing, Bossa nova or Ballad:** a synthesized rhythm section of bass, electric piano and drums. Switch any of the three on or off.
+
+  The band follows each key change, stays silent during the count-in and keeps playing through the rest bars. Its bass and piano notes come from the backing chord itself, so a just-tuned chord stays just in the band too. The only exception is the swing bass's half-step lead-in to the next key. The grooves work in any meter, and you can change style or instruments while it plays.
+- **Chord octave** moves the drone or band chord up or down by up to two octaves from each exercise's own setting. It's handy when a low routine puts the drone too low to hear. It applies to every routine, and you can change it while playing.
 - **Within a routine.** Exercises play one after another, each with its own count-in.
 - **The pitch meter here** follows the current backing chord.
 - **One thing at a time.** Starting the routine stops the drone, and starting the drone pauses the routine. Leaving the screen pauses playback and closes the mic.
@@ -246,12 +252,14 @@ src/
     sequence.js            keys for each rep (floor/ceiling stop or reverse) + beat timeline
     starterRoutines.js     the three built-in routines
     library.js             PURE: create / duplicate / reorder / restore routines
+    grooves.js             PURE: what bass, piano and drums play on each beat, per style
   notation/abc.js          PURE: pattern in a key → bass-clef ABC with key signature,
                            accidentals per bar, ties across bar lines, beaming
   audio/
     engine.js              the one shared Tone.js chain + iOS audio unlock
     instruments/padSynth.js  synthesized organ / warm-pad voices (swappable)
     drone.js               sustained chord with fades and live glides (also the backing chord)
+    band.js                synthesized bass, electric piano and drums for the grooves
     metronome.js           click, accented downbeat
     routinePlayer.js       schedules an exercise on Tone.Transport; play/pause/skip/tempo
   pitch/

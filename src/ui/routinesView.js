@@ -3,11 +3,12 @@
  * The Routines screen: the list of routines (#/routines), the player for one
  * routine (#/routines/<id>) and its editor (#/routines/<id>/edit).
  */
-import { h, section, stepper, slider, toggle } from './dom.js';
+import { h, section, stepper, slider, toggle, segmented, labelled } from './dom.js';
 import { createNotation } from './notation.js';
 import { createPitchMeter } from './pitchMeter.js';
 import { patternToAbc } from '../notation/abc.js';
 import { TEMPO_LIMITS } from '../audio/routinePlayer.js';
+import { GROOVES } from '../routine/grooves.js';
 import { prettyNote } from '../theory/notes.js';
 import { createEditorView } from './editorView.js';
 import { createRoutine, moveItem } from '../routine/library.js';
@@ -92,8 +93,36 @@ export function createRoutinesView(store, player) {
     value: store.get().player.metronome,
     onChange: (v) => store.update((s) => (s.player.metronome = v)),
   });
+  const backingStyle = segmented({
+    label: 'Backing',
+    options: GROOVES.map((g) => ({ value: g.value, label: g.label })),
+    value: store.get().player.backingStyle,
+    columns: 3,
+    onChange: (v) => store.update((s) => (s.player.backingStyle = v)),
+  });
+  /** @type {Record<'bass' | 'piano' | 'drums', ReturnType<typeof toggle>>} */
+  const bandToggles = Object.fromEntries(
+    /** @type {const} */ (['bass', 'piano', 'drums']).map((part) => [
+      part,
+      toggle({
+        label: part[0].toUpperCase() + part.slice(1),
+        value: store.get().player.band[part],
+        onChange: (v) => store.update((s) => (s.player.band[part] = v)),
+      }),
+    ]),
+  );
+  const bandRow = h('div', { class: 'row band-row' }, ...Object.values(bandToggles).map((t) => t.el));
+  const OCTAVE_LABELS = { '-2': '2 oct down', '-1': '1 oct down', 0: 'As written', 1: '1 oct up', 2: '2 oct up' };
+  const chordOctave = stepper({
+    label: 'Chord octave',
+    min: -2,
+    max: 2,
+    value: store.get().player.chordOctave,
+    format: (v) => OCTAVE_LABELS[v],
+    onChange: (v) => store.update((s) => (s.player.chordOctave = v)),
+  });
   const backingVolume = slider({
-    label: 'Chord',
+    label: 'Backing',
     min: 0,
     max: 1,
     step: 0.01,
@@ -133,6 +162,13 @@ export function createRoutinesView(store, player) {
       'div',
       { class: 'player-side' },
       section('Playback', h('div', { class: 'row' }, tempoControl.el, metronomeToggle.el), backingVolume.el, clickVolume.el),
+      section(
+        'Backing',
+        backingStyle.el,
+        bandRow,
+        labelled('Chord octave', chordOctave.el),
+        h('p', { class: 'hint' }, 'Moves the drone or band chord up or down from each exercise’s own setting.'),
+      ),
       meter.el,
     ),
   );
@@ -262,7 +298,17 @@ export function createRoutinesView(store, player) {
     metronomeToggle.set(s.player.metronome);
     backingVolume.set(s.player.backingVolume);
     clickVolume.set(s.player.clickVolume);
+    syncBacking(s);
   });
+
+  /** @param {import('../store/store.js').Settings} s */
+  function syncBacking(s) {
+    backingStyle.set(s.player.backingStyle);
+    chordOctave.set(s.player.chordOctave);
+    for (const [part, t] of Object.entries(bandToggles)) t.set(s.player.band[part]);
+    bandRow.hidden = s.player.backingStyle === 'drone';
+  }
+  syncBacking(store.get());
 
   return {
     el,

@@ -46,6 +46,12 @@ export const DEFAULT_SETTINGS = {
     metronome: true,
     backingVolume: 0.5,
     clickVolume: 0.7,
+    /** octaves added to every exercise's backing chord (−2 … +2) */
+    chordOctave: 0,
+    /** 'drone' or a groove from routine/grooves.js */
+    backingStyle: 'drone',
+    /** which instruments a groove uses */
+    band: { bass: true, piano: true, drums: true },
   },
   /** @type {any[]} see routine/exercise.js for the format */
   routines: structuredClone(STARTER_ROUTINES),
