@@ -8,7 +8,9 @@ import { h, section, segmented, stepper, slider, toggle } from './dom.js';
 import { FLAT_NAMES, parseNoteParts, prettyNote } from '../theory/notes.js';
 import { VOICINGS, REGISTERS } from '../theory/chords.js';
 import { TIMBRES } from '../audio/instruments/padSynth.js';
+import { TUNINGS, SEVENTH_OPTIONS, formatCents } from '../theory/tuning.js';
 import { unlockAudio } from '../audio/engine.js';
+import { createPitchMeter } from './pitchMeter.js';
 
 const ROOT_OCTAVES = { min: 0, max: 4 };
 
@@ -117,6 +119,22 @@ export function createDroneView(store, drone) {
     value: s0.drone.timbre,
     onChange: (v) => setDrone((d) => (d.timbre = v)),
   });
+  const tuningControl = segmented({
+    label: 'Tuning',
+    columns: 2,
+    options: Object.entries(TUNINGS).map(([value, t]) => ({ value, label: t.label })),
+    value: s0.drone.tuning,
+    onChange: (v) => setDrone((d) => (d.tuning = v)),
+  });
+  const seventhControl = segmented({
+    label: 'Just seventh',
+    columns: 2,
+    options: Object.entries(SEVENTH_OPTIONS).map(([value, o]) => ({ value, label: `m7 = ${o.label}` })),
+    value: s0.drone.seventh,
+    onChange: (v) => setDrone((d) => (d.seventh = v)),
+  });
+  // The seventh choice only matters for a just Dom 7 chord.
+  const seventhRow = h('div', { class: 'subrow' }, seventhControl.el);
   const a4Control = stepper({
     label: 'A4 reference',
     min: 415,
@@ -129,6 +147,7 @@ export function createDroneView(store, drone) {
   // ── Chord readout ───────────────────────────────────────────
   const readout = h('div', { class: 'chord-readout', 'aria-live': 'polite' });
   function refreshReadout() {
+    const just = store.get().drone.tuning === 'just';
     readout.replaceChildren(
       ...drone.getChord().map((t) =>
         h(
@@ -136,6 +155,8 @@ export function createDroneView(store, drone) {
           { class: 'tone' },
           h('div', { class: 'tone-label' }, t.label),
           h('div', { class: 'tone-name' }, prettyNote(t.name)),
+          // In just mode, show how far each tone sits from equal temperament.
+          h('div', { class: 'tone-cents', title: 'Deviation from equal temperament' }, just ? formatCents(t.cents) : 'ET'),
           h('div', { class: 'tone-freq' }, `${t.freq.toFixed(2)} Hz`),
         ),
       ),
@@ -145,7 +166,13 @@ export function createDroneView(store, drone) {
   const el = h(
     'div',
     { class: 'screen drone-screen' },
-    h('div', { class: 'drone-main' }, playBtn, h('div', { class: 'panel' }, h('h2', null, 'Chord'), readout)),
+    h(
+      'div',
+      { class: 'drone-main' },
+      playBtn,
+      h('div', { class: 'panel' }, h('h2', null, 'Chord'), readout),
+      createPitchMeter(store, drone).el,
+    ),
     h(
       'div',
       { class: 'drone-controls' },
@@ -153,7 +180,7 @@ export function createDroneView(store, drone) {
       section('Voicing', voicingControl.el, h('div', { class: 'row' }, doubleControl.el)),
       section('Register', registerControl.el),
       section('Sound', timbreControl.el, volumeControl.el, fadeInControl.el, fadeOutControl.el),
-      section('Tuning', h('div', { class: 'row' }, a4Control.el)),
+      section('Tuning', tuningControl.el, seventhRow, h('div', { class: 'row' }, a4Control.el)),
     ),
   );
 
@@ -170,6 +197,9 @@ export function createDroneView(store, drone) {
     fadeInControl.set(s.drone.fadeIn);
     fadeOutControl.set(s.drone.fadeOut);
     a4Control.set(s.a4);
+    tuningControl.set(s.drone.tuning);
+    seventhControl.set(s.drone.seventh);
+    seventhRow.hidden = !(s.drone.tuning === 'just' && s.drone.voicing === 'dom7');
     refreshReadout();
     refreshPlay();
   }

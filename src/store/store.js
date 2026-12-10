@@ -28,6 +28,16 @@ export const DEFAULT_SETTINGS = {
     fadeIn: 1.5,
     fadeOut: 2,
     timbre: 'organ',
+    tuning: /** @type {'equal' | 'just'} */ ('just'),
+    seventh: /** @type {'7/4' | '9/5'} */ ('7/4'),
+  },
+  meter: {
+    // Quietest input (dBFS) treated as a note. Raise it if the meter reacts
+    // to the drone or room noise; lower it if it misses soft playing.
+    sensitivity: -50,
+    // Ask the browser to cancel the drone from the mic. Helps in a live room,
+    // but may colour the sound; off by default.
+    echoCancellation: false,
   },
 };
 

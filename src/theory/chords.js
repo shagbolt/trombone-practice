@@ -4,10 +4,11 @@
  *
  * A chord is built from a root note plus a list of interval ids. Each interval
  * knows its size in semitones and how many letter names it spans (for spelling).
- * Phase 2 will add a just-intonation ratio to each interval; the rest of the
- * app asks buildChord() for frequencies, so nothing else needs to change.
+ * buildChord() returns the frequencies for either tuning (see tuning.js), so
+ * the drone, the pitch meter and the routine player all agree on the targets.
  */
 import { parseNote, parseNoteParts, spellAbove, midiToFreq } from './notes.js';
+import { justRatio, justDeviationCents } from './tuning.js';
 
 /**
  * @typedef {Object} IntervalDef
@@ -54,6 +55,8 @@ export const REGISTERS = [
  * @property {boolean} [octaveDouble] add the root an octave above
  * @property {number} [register]      octave shift applied to the whole chord
  * @property {number} [a4]            A4 reference in Hz
+ * @property {'equal' | 'just'} [tuning]
+ * @property {'7/4' | '9/5'} [seventh] which just ratio the m7 uses
  */
 
 /**
@@ -62,7 +65,9 @@ export const REGISTERS = [
  * @property {string} label     e.g. "M3"
  * @property {string} name      spelled note, e.g. "D3"
  * @property {number} midi
- * @property {number} freq      Hz
+ * @property {number} freq      Hz, in the requested tuning
+ * @property {number} etFreq    Hz in equal temperament (for comparison)
+ * @property {number} cents     deviation of `freq` from ET (0 in equal temperament)
  */
 
 /**
@@ -70,7 +75,15 @@ export const REGISTERS = [
  * @param {ChordOptions} opts
  * @returns {ChordTone[]}
  */
-export function buildChord({ root, voicing, octaveDouble = false, register = 0, a4 = 440 }) {
+export function buildChord({
+  root,
+  voicing,
+  octaveDouble = false,
+  register = 0,
+  a4 = 440,
+  tuning = 'equal',
+  seventh = '7/4',
+}) {
   const def = VOICINGS[voicing];
   if (!def) throw new Error(`Unknown voicing "${voicing}"`);
 
@@ -83,12 +96,17 @@ export function buildChord({ root, voicing, octaveDouble = false, register = 0, 
   return ids.map((id) => {
     const iv = INTERVALS[id];
     const midi = rootMidi + iv.semitones;
+    const etFreq = midiToFreq(midi, a4);
+    // Just: a pure ratio above the (equal-tempered) root.
+    const just = tuning === 'just';
     return {
       id,
       label: iv.label,
       name: spellAbove(soundingRoot, iv.semitones, iv.steps),
       midi,
-      freq: midiToFreq(midi, a4),
+      freq: just ? midiToFreq(rootMidi, a4) * justRatio(id, seventh) : etFreq,
+      etFreq,
+      cents: just ? justDeviationCents(id, iv.semitones, seventh) : 0,
     };
   });
 }

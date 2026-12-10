@@ -50,19 +50,39 @@ export function isAudioRunning() {
  * Safe to call repeatedly.
  */
 export async function unlockAudio() {
-  // Ask iOS to treat us as media playback so the silent switch doesn't mute us.
-  const nav = /** @type {any} */ (navigator);
-  if (nav.audioSession && nav.audioSession.type !== 'playback') {
-    try {
-      nav.audioSession.type = 'playback';
-    } catch {
-      /* older Safari: ignore */
-    }
-  }
+  // Ask iOS to treat us as media playback so the silent switch doesn't mute us
+  // (unless the mic is on, which needs 'play-and-record').
+  if (sessionType !== 'play-and-record') setAudioSessionType('playback');
   if (!isAudioRunning()) {
     await Tone.start();
   }
   getChain();
+}
+
+/** @type {'playback' | 'play-and-record'} */
+let sessionType = 'playback';
+
+/**
+ * Tell Safari (17+) what kind of audio app this is. 'playback' ignores the
+ * silent switch; 'play-and-record' is required while the microphone is open.
+ * Other browsers don't have navigator.audioSession, and this does nothing.
+ * @param {'playback' | 'play-and-record'} type
+ */
+export function setAudioSessionType(type) {
+  sessionType = type;
+  const nav = /** @type {any} */ (navigator);
+  if (nav.audioSession && nav.audioSession.type !== type) {
+    try {
+      nav.audioSession.type = type;
+    } catch {
+      /* older Safari: ignore */
+    }
+  }
+}
+
+/** The raw Web Audio context, for nodes Tone.js doesn't wrap (mic input, analyser). */
+export function getRawContext() {
+  return /** @type {AudioContext} */ (/** @type {unknown} */ (Tone.getContext().rawContext));
 }
 
 /**
