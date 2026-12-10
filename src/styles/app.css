@@ -1,0 +1,325 @@
+/*
+ * Trombone Practice Companion — styles.
+ * Dark by default (dim rehearsal rooms). Every colour comes from a variable,
+ * so the light theme only overrides the palette.
+ * Touch targets are at least 48px tall for use on an iPad on a music stand.
+ */
+
+:root,
+[data-theme='dark'] {
+  --bg: #111418;
+  --panel: #1a1f26;
+  --panel-2: #232a33;
+  --line: #2e3742;
+  --text: #e9edf1;
+  --muted: #9aa6b2;
+  --accent: #e0a63c; /* brass */
+  --accent-ink: #1b1408;
+  --good: #5cc48a;
+  --danger: #e0685a;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #f4f1ea;
+  --panel: #ffffff;
+  --panel-2: #ece7dc;
+  --line: #d6cfc0;
+  --text: #1d1f22;
+  --muted: #5f6670;
+  --accent: #a86b0c;
+  --accent-ink: #ffffff;
+  --good: #1f8a4c;
+  --danger: #b63a2c;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  /* No double-tap zoom or text selection while tapping controls. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+button,
+a {
+  font: inherit;
+  color: inherit;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Header ───────────────────────────────────────────────── */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 5;
+}
+
+.app-header h1 {
+  font-size: 1.05rem;
+  margin: 0 auto 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.app-header nav {
+  display: flex;
+  gap: 6px;
+}
+
+.nav-tab,
+.theme-toggle {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.nav-tab.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+/* ── Layout ───────────────────────────────────────────────── */
+
+.screen {
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.drone-main,
+.drone-controls {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+/* Landscape iPad / Mac: chord + play on the left (sticky), controls on the right. */
+@media (min-width: 900px) and (orientation: landscape), (min-width: 1100px) {
+  .drone-screen {
+    grid-template-columns: minmax(320px, 2fr) 3fr;
+  }
+  .drone-main {
+    position: sticky;
+    top: 86px;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.row-label {
+  color: var(--muted);
+  min-width: 4em;
+}
+
+.placeholder p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ── Play button ──────────────────────────────────────────── */
+
+.play-button {
+  min-height: 96px;
+  border-radius: 20px;
+  border: 2px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.play-button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ── Segmented buttons ────────────────────────────────────── */
+
+.segmented {
+  --cols: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* Narrow portrait phones: fewer columns. */
+@media (max-width: 520px) {
+  .segmented {
+    --cols: 3 !important;
+  }
+}
+
+.seg,
+.toggle,
+.step {
+  min-height: 52px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-weight: 600;
+}
+
+.seg.on,
+.toggle.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.toggle {
+  padding: 0 22px;
+}
+
+/* ── Stepper ──────────────────────────────────────────────── */
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step {
+  width: 56px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper-value {
+  min-width: 7.5em;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Slider ───────────────────────────────────────────────── */
+
+.slider {
+  display: grid;
+  grid-template-columns: 5.5em 1fr 4em;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.slider-label {
+  color: var(--muted);
+}
+
+.slider-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 48px;
+  accent-color: var(--accent);
+  background: transparent;
+}
+
+/* ── Chord readout ────────────────────────────────────────── */
+
+.chord-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.tone {
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+
+.tone-label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tone-name {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tone-freq {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}

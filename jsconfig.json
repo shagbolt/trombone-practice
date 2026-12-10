@@ -1,0 +1,13 @@
+{
+  // Lets VS Code type-check the plain .js files using their JSDoc comments.
+  "compilerOptions": {
+    "checkJs": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": false,
+    "noEmit": true
+  },
+  "include": ["src", "tests"]
+}
