@@ -18,6 +18,7 @@ import { patternToAbc, keySignatureFor } from '../notation/abc.js';
 import { VOICINGS, REGISTERS } from '../theory/chords.js';
 import { SEVENTH_OPTIONS } from '../theory/tuning.js';
 import { nameAtMidi, prettyNote } from '../theory/notes.js';
+import { scoresToExercises, filesToBytes, importMessages } from '../import/importFile.js';
 
 const NOTE_LENGTHS = [
   { value: 0.25, label: '♬ ¼ beat' },
@@ -109,7 +110,58 @@ export function createEditorView(store, player) {
     },
     '+ Add exercise',
   );
-  const listPanel = section('Exercises', exerciseList, addExerciseBtn);
+
+  // Add exercises from MusicXML scores (one per file).
+  const scoreInput = /** @type {HTMLInputElement} */ (
+    h('input', {
+      type: 'file',
+      multiple: true,
+      accept: '.musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml,application/xml,text/xml',
+      hidden: true,
+      onchange: () => addFromScores(),
+    })
+  );
+  const scoreButton = h('button', { type: 'button', class: 'control', onclick: () => scoreInput.click() }, '♪ From score…');
+  const scoreMessage = h('div', { class: 'import-panel', hidden: true });
+
+  /** @param {{ notes?: string[], warnings: string[] }} result */
+  const scoreNotes = (result) =>
+    importMessages(result).map(([heading, items]) =>
+      h('div', { class: items === result.notes ? 'import-notes' : 'player-errors' }, h('div', null, heading), h('ul', null, ...items.map((t) => h('li', null, t)))),
+    );
+
+  async function addFromScores() {
+    const files = scoreInput.files ? [...scoreInput.files] : [];
+    scoreInput.value = '';
+    if (!files.length) return;
+    let result;
+    try {
+      result = await scoresToExercises(await filesToBytes(files));
+    } catch (err) {
+      scoreMessage.replaceChildren(h('div', { class: 'player-errors' }, err.message));
+      scoreMessage.hidden = false;
+      return;
+    }
+    const firstNew = routine().exercises.length;
+    updateRoutine((r) => r.exercises.push(...result.exercises.map(({ _title, ...ex }) => ex)));
+    const n = result.exercises.length;
+    scoreMessage.replaceChildren(
+      h('strong', null, `Added ${n} exercise${n === 1 ? '' : 's'} from ${files.length === 1 ? files[0].name : `${files.length} files`}.`),
+      h('div', { class: 'hint' }, 'Now set how it moves through the keys, its range and the backing chord below.'),
+      ...scoreNotes(result),
+      h('div', { class: 'button-row' }, h('button', { type: 'button', class: 'control', onclick: () => (scoreMessage.hidden = true) }, 'OK')),
+    );
+    scoreMessage.hidden = false;
+    select(firstNew);
+  }
+
+  const listPanel = section(
+    'Exercises',
+    exerciseList,
+    h('div', { class: 'button-row' }, addExerciseBtn, scoreButton),
+    scoreInput,
+    scoreMessage,
+  );
 
   function renderList() {
     const r = routine();

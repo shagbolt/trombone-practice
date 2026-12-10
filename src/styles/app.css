@@ -879,6 +879,13 @@ textarea.text-input {
   border: 1px solid var(--accent);
 }
 
+.import-notes {
+  padding: 12px 12px 12px 30px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+
 .import-panel ul {
   margin: 0;
   padding-left: 22px;

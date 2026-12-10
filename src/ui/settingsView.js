@@ -4,7 +4,8 @@
  * appearance options, and a full reset.
  */
 import { h, section, segmented, toggle, labelled } from './dom.js';
-import { makeBackup, backupFilename, parseImport } from '../store/backup.js';
+import { makeBackup, backupFilename } from '../store/backup.js';
+import { readImportFiles, filesToBytes, importMessages, IMPORT_ACCEPT } from '../import/importFile.js';
 import { DEFAULT_SETTINGS } from '../store/store.js';
 import { withUniqueIds, restoreStarters } from '../routine/library.js';
 import { isWakeLockSupported } from '../platform/wakeLock.js';
@@ -35,28 +36,28 @@ export function createSettingsView(store, player) {
   }
 
   const fileInput = /** @type {HTMLInputElement} */ (
-    h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: () => readFile() })
+    h('input', { type: 'file', accept: IMPORT_ACCEPT, multiple: true, hidden: true, onchange: () => readFile() })
   );
   const importPanel = h('div', { class: 'import-panel', hidden: true });
 
   async function readFile() {
-    const file = fileInput.files?.[0];
+    const files = fileInput.files ? [...fileInput.files] : [];
     fileInput.value = ''; // let the same file be chosen again
-    if (!file) return;
+    if (!files.length) return;
     message.hidden = true;
     let result;
     try {
-      result = parseImport(await file.text());
+      result = await readImportFiles(await filesToBytes(files));
     } catch (err) {
       say(err.message, true);
       return;
     }
-    showImportChoices(file.name, result);
+    showImportChoices(files.length === 1 ? files[0].name : `${files.length} scores`, result);
   }
 
   /**
    * @param {string} fileName
-   * @param {import('../store/backup.js').ImportResult} result
+   * @param {import('../import/importFile.js').FileImport} result
    */
   function showImportChoices(fileName, result) {
     const n = result.routines.length;
@@ -82,13 +83,16 @@ export function createSettingsView(store, player) {
     importPanel.replaceChildren(
       h('strong', null, result.kind === 'backup' ? `Backup${when}: ${routinesText} and settings` : `${fileName}: ${routinesText}`),
       h('ul', null, ...result.routines.map((r) => h('li', null, `${r.name} (${r.exercises.length} exercise${r.exercises.length === 1 ? '' : 's'})`))),
-      result.warnings.length
-        ? h(
-            'div',
-            { class: 'player-errors' },
-            h('div', null, 'These will import, but need fixing in the editor before they play:'),
-            h('ul', null, ...result.warnings.map((w) => h('li', null, w))),
-          )
+      ...importMessages(result).map(([heading, items]) =>
+        h(
+          'div',
+          { class: items === result.notes ? 'import-notes' : 'player-errors' },
+          h('div', null, heading),
+          h('ul', null, ...items.map((w) => h('li', null, w))),
+        ),
+      ),
+      result.kind === 'score'
+        ? h('div', { class: 'hint' }, 'After adding, open it in the editor to set the keys, range and backing chord.')
         : null,
       h(
         'div',
@@ -151,7 +155,7 @@ export function createSettingsView(store, player) {
         h('button', { type: 'button', class: 'control', onclick: exportBackup }, '⇩ Export backup'),
         h('button', { type: 'button', class: 'control', onclick: () => fileInput.click() }, '⇧ Import…'),
       ),
-      h('p', { class: 'hint' }, 'Import takes a backup, or a routine you wrote by hand as JSON (see the README).'),
+      h('p', { class: 'hint' }, 'Import takes a backup, a routine you wrote by hand as JSON (see the README), or MusicXML scores exported from a notation app (.musicxml or .mxl). Choose several scores at once to make them one routine.'),
       fileInput,
       message,
       importPanel,

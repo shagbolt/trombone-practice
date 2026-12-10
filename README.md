@@ -89,11 +89,41 @@ In the editor:
 Your routines and settings live only in this browser's storage, so back them up now and then. Backups are also how you move routines between the Mac and the iPad.
 
 - **Export backup** downloads `trombone-practice-YYYY-MM-DD.json`. On the iPad it goes to Downloads in the Files app.
-- **Import…** reads a backup or a hand-written routine (see below). It first shows what's in the file and any exercises that need fixing. For a backup you then choose **Add its routines** or **Replace everything**.
+- **Import…** reads a backup, a hand-written routine (see below), or MusicXML scores (see the next section). It first shows what's in the file and any exercises that need fixing. For a backup you then choose **Add its routines** or **Replace everything**.
 - **Restore starter routines** puts back any starter routine you deleted, leaving your own edits alone.
 - **Keep screen awake while practising** holds the screen on while a drone, backing chord or the pitch meter is running.
 - **Theme** switches between dark and light.
 - **Reset everything** returns the app to its first-run state.
+
+## Importing from a notation app (MusicXML)
+
+Write the exercise in Dorico, Finale, Sibelius, MuseScore or any notation app, then export it as **MusicXML**: either `.musicxml` or compressed `.mxl` works. There are two ways in:
+
+- **Settings → Import…** makes a new routine. Choose several score files at once to get one routine with one exercise per file, in file-name order. Number the files (`1 …`, `2 …`) to set the order.
+- **♪ From score…** in the routine editor adds exercises to the routine you're editing.
+
+The score becomes an ordinary exercise that you can edit like any other:
+
+| From the score | Becomes |
+|---|---|
+| Key signature | The start note: the key's tonic, in the octave nearest the first note. A pickup on the 5th below is written `-5`, and the player names the keys the way you think of them. With no key signature, the first note is the start note. |
+| Notes, rests, ties | The pattern, in semitones from the start note. Tied notes are joined. |
+| Time signature | The meter. 6/8 becomes 3/4, which has the same bar length, and the metronome then clicks quarter notes. Bars that aren't a whole number of quarter notes (5/8, 7/8) can't be imported. |
+| Tempo marking | The tempo. Without one, the tempo is 72. |
+| Pickup bar | Rests are added in front, so the first note lands on the right beat after the count-in. |
+| Title | The exercise name, and the routine name if you import one file. |
+
+**Set afterwards in the editor:** how it moves through the keys, the range, the reps and the backing chord. A score doesn't contain these, so the usual defaults apply: down a half step, 12 keys, major chord.
+
+**What's left out.** The import panel lists everything it left out or changed for that file:
+- other parts and staves (it imports the first part that has notes);
+- a second voice;
+- all but the first written note of a chord;
+- grace notes;
+- repeats (each bar plays once);
+- dynamics and articulations.
+
+**Minor keys.** The app only draws major key signatures. A score in a minor key therefore gets a minor backing chord, with accidentals written on each note instead of a key signature.
 
 ## Adding a routine by hand
 
@@ -218,6 +248,9 @@ src/
     detector.js            mic (or ?testtone) → analyser → readings ~30×/s
   store/store.js           the one settings store (localStorage, schema-versioned)
   store/backup.js          PURE: export file, import parsing (backup, routine, list, exercise)
+  import/musicxml.js       PURE: MusicXML score → exercise (key, pickup, ties, meter, tempo)
+  import/mxl.js            reads compressed .mxl (zip) with the browser's DecompressionStream
+  import/importFile.js     one entry point: sniffs JSON vs MusicXML vs .mxl
   platform/wakeLock.js     keeps the screen on while anything plays or listens
   ui/dom.js                tiny DOM helpers + reusable controls
   ui/droneView.js          the Drone screen
