@@ -3,8 +3,9 @@
  * Pitch meter panel: a needle gauge, a big cents number, the target note,
  * and a scrolling history line for long tones.
  *
- * Targets come from the drone's current chord (just or ET, whichever is
- * selected), in any octave, even while the drone is stopped.
+ * Targets come from `source.getChord()` (the drone on the Drone screen, the
+ * current backing chord in the routine player), read fresh every frame, in
+ * any octave, even while nothing is playing.
  */
 import { h, slider, toggle } from './dom.js';
 import { createDetector } from '../pitch/detector.js';
@@ -23,13 +24,9 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
  * @param {import('../store/store.js').Store} store
- * @param {{ getChord: () => import('../theory/chords.js').ChordTone[] }} drone
+ * @param {{ getChord: () => import('../theory/chords.js').ChordTone[] }} source
  */
-export function createPitchMeter(store, drone) {
-  let chord = drone.getChord();
-  store.subscribe(() => {
-    chord = drone.getChord();
-  });
+export function createPitchMeter(store, source) {
 
   const smoother = createSmoother();
   const history = createHistory(15);
@@ -92,7 +89,7 @@ export function createPitchMeter(store, drone) {
     getMinDb: () => store.get().meter.sensitivity,
     onFrame(frame) {
       const freq = smoother.push(frame.freq);
-      const target = freq ? nearestTarget(freq, chord, targetId) : null;
+      const target = freq ? nearestTarget(freq, source.getChord(), targetId) : null;
       targetId = target?.id ?? null;
       history.push(frame.time, target ? target.cents : null);
       show(target, freq);
@@ -215,7 +212,16 @@ export function createPitchMeter(store, drone) {
     echo.set(store.get().meter.echoCancellation);
   });
 
-  return { el };
+  /** Close the mic (e.g. when leaving the screen). */
+  function stop() {
+    if (detector.isRunning()) {
+      detector.stop();
+      reset();
+      refreshButton();
+    }
+  }
+
+  return { el, stop };
 }
 
 /** The semicircular needle gauge (SVG). */

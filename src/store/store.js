@@ -9,8 +9,9 @@
  *
  * Saved data carries a `schema` number. When the shape changes in a later
  * phase, migrate() upgrades old saves instead of throwing them away.
- * Routines will live in this same store from Phase 3.
+ * Routines live in this same store (`routines`), seeded with the starter set.
  */
+import { STARTER_ROUTINES } from '../routine/starterRoutines.js';
 
 export const STORAGE_KEY = 'trombone-practice-companion';
 export const SCHEMA_VERSION = 1;
@@ -39,6 +40,13 @@ export const DEFAULT_SETTINGS = {
     // but may colour the sound; off by default.
     echoCancellation: false,
   },
+  player: {
+    metronome: true,
+    backingVolume: 0.5,
+    clickVolume: 0.7,
+  },
+  /** @type {any[]} see routine/exercise.js for the format */
+  routines: structuredClone(STARTER_ROUTINES),
 };
 
 /** @typedef {typeof DEFAULT_SETTINGS} Settings */

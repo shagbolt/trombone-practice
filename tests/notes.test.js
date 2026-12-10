@@ -9,6 +9,9 @@ import {
   spellAbove,
   prettyNote,
   octaveOf,
+  spellInKey,
+  nameAtMidi,
+  shiftOctave,
 } from '../src/theory/notes.js';
 
 describe('parseNote', () => {
@@ -100,5 +103,36 @@ describe('spellAbove', () => {
     expect(spellAbove('A2', 4, 2)).toBe('C#3');
     expect(spellAbove('Bb2', 12, 7)).toBe('Bb3');
     expect(spellAbove('Cb3', 4, 2)).toBe('Eb3');
+  });
+});
+
+describe('spellInKey', () => {
+  it('spells scale and chromatic degrees', () => {
+    expect(spellInKey('Bb2', 0)).toBe('Bb2');
+    expect(spellInKey('Bb2', 4)).toBe('D3');
+    expect(spellInKey('Bb2', 10)).toBe('Ab3');
+    expect(spellInKey('Bb2', 6)).toBe('E3'); // #4
+    expect(spellInKey('D3', 11)).toBe('C#4');
+    expect(spellInKey('D3', 1)).toBe('Eb3'); // b2
+  });
+
+  it('handles negative and multi-octave offsets', () => {
+    expect(spellInKey('D3', -1)).toBe('C#3');
+    expect(spellInKey('Bb2', -12)).toBe('Bb1');
+    expect(spellInKey('Bb1', 16)).toBe('D3');
+    expect(spellInKey('Gb2', 11)).toBe('F3');
+  });
+});
+
+describe('nameAtMidi / shiftOctave', () => {
+  it('finds the right octave number', () => {
+    expect(nameAtMidi('Bb', 46)).toBe('Bb2');
+    expect(nameAtMidi('Cb', 59)).toBe('Cb4');
+    expect(nameAtMidi('B#', 60)).toBe('B#3');
+    expect(() => nameAtMidi('C', 61)).toThrow();
+  });
+
+  it('shifts octaves', () => {
+    expect(shiftOctave('F#3', -2)).toBe('F#1');
   });
 });

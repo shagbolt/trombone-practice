@@ -17,8 +17,9 @@ const ROOT_OCTAVES = { min: 0, max: 4 };
 /**
  * @param {import('../store/store.js').Store} store
  * @param {ReturnType<typeof import('../audio/drone.js').createDrone>} drone
+ * @param {{ onStart?: () => void }} [hooks] onStart runs just before the drone starts
  */
-export function createDroneView(store, drone) {
+export function createDroneView(store, drone, { onStart } = {}) {
   const s0 = store.get();
   /** @param {(d: typeof s0.drone) => void} fn */
   const setDrone = (fn) => store.update((s) => fn(s.drone));
@@ -33,6 +34,7 @@ export function createDroneView(store, drone) {
       drone.stop();
     } else {
       await unlockAudio(); // must happen inside the tap (iOS)
+      onStart?.();
       drone.start();
     }
     refreshPlay();
@@ -144,6 +146,8 @@ export function createDroneView(store, drone) {
     onChange: (v) => store.update((s) => (s.a4 = v)),
   });
 
+  const meter = createPitchMeter(store, drone);
+
   // ── Chord readout ───────────────────────────────────────────
   const readout = h('div', { class: 'chord-readout', 'aria-live': 'polite' });
   function refreshReadout() {
@@ -171,7 +175,7 @@ export function createDroneView(store, drone) {
       { class: 'drone-main' },
       playBtn,
       h('div', { class: 'panel' }, h('h2', null, 'Chord'), readout),
-      createPitchMeter(store, drone).el,
+      meter.el,
     ),
     h(
       'div',
@@ -206,5 +210,12 @@ export function createDroneView(store, drone) {
   render();
   store.subscribe(render);
 
-  return { el, togglePlay };
+  return {
+    el,
+    togglePlay,
+    /** Re-read the drone's play state (e.g. after the routine player stopped it). */
+    refresh: refreshPlay,
+    /** Leaving the screen: close the mic. The drone keeps playing. */
+    hide: () => meter.stop(),
+  };
 }

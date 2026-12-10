@@ -9,7 +9,9 @@
  *   (Hz or null)        (steady Hz)          (target + cents)    (for the graph)
  */
 import { PitchDetector } from 'pitchy';
-import { parseNoteParts, centsBetween } from '../theory/notes.js';
+import { centsBetween, shiftOctave } from '../theory/notes.js';
+
+export { shiftOctave }; // re-exported for convenience
 
 // ── 1. Analysis of one buffer of mic samples ──────────────────
 
@@ -161,16 +163,6 @@ export function nearestTarget(freq, tones, prevId = null, stickiness = 15) {
   const prev = prevId ? candidates.find((c) => c.id === prevId) : null;
   if (prev && prev !== best && Math.abs(prev.cents) - Math.abs(best.cents) < stickiness) return prev;
   return best;
-}
-
-/**
- * Move a spelled note name by whole octaves: shiftOctave('D3', -1) → 'D2'.
- * @param {string} name
- * @param {number} octaves
- */
-export function shiftOctave(name, octaves) {
-  const { letter, accidental, octave } = parseNoteParts(name);
-  return `${letter}${accidental}${octave + octaves}`;
 }
 
 // ── 4. History for the long-tone graph ────────────────────────

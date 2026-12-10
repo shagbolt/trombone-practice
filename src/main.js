@@ -1,13 +1,17 @@
 // @ts-check
 /**
  * App entry point: creates the shared store and audio, builds the screens,
- * and handles navigation (#/drone, #/routines) and the theme.
+ * and handles navigation and the theme.
+ *
+ * Routes:  #/drone   #/routines   #/routines/<routine id>
  */
 import './styles/app.css';
 import { createStore } from './store/store.js';
 import { installAudioUnlock } from './audio/engine.js';
 import { createDrone } from './audio/drone.js';
+import { createRoutinePlayer } from './audio/routinePlayer.js';
 import { createDroneView } from './ui/droneView.js';
+import { createRoutinesView } from './ui/routinesView.js';
 import { h } from './ui/dom.js';
 
 const store = createStore();
@@ -17,16 +21,21 @@ installAudioUnlock();
 const droneConfig = (s) => ({ ...s.drone, a4: s.a4 });
 const drone = createDrone(droneConfig(store.get()));
 store.subscribe((s) => drone.update(droneConfig(s)));
+const player = createRoutinePlayer(store);
 
 // ── Screens ───────────────────────────────────────────────────
-const droneView = createDroneView(store, drone);
-const routinesView = {
-  el: h(
-    'div',
-    { class: 'screen' },
-    h('section', { class: 'panel placeholder' }, h('h2', null, 'Routines'), h('p', null, 'The warmup routine player arrives in Phase 3.')),
-  ),
-};
+// Only one thing plays at a time: starting the drone pauses the routine,
+// and starting the routine stops the drone.
+const droneView = createDroneView(store, drone, { onStart: () => player.pause() });
+const routinesView = createRoutinesView(store, player);
+player.on((type) => {
+  if (type === 'state' && player.getState().status === 'playing' && drone.isPlaying()) {
+    drone.stop();
+    droneView.refresh();
+  }
+});
+
+/** @type {Record<string, { el: HTMLElement, show?: (param: string | null) => void, hide?: () => void }>} */
 const screens = { drone: droneView, routines: routinesView };
 
 // ── Header: navigation + theme ────────────────────────────────
@@ -45,11 +54,16 @@ document.getElementById('app').append(
   main,
 );
 
+let currentName = '';
 function route() {
-  const name = location.hash.replace(/^#\//, '') || 'drone';
-  const screen = screens[name] ?? screens.drone;
-  main.replaceChildren(screen.el);
-  for (const a of navButtons) a.classList.toggle('on', a.dataset.screen === name);
+  const [name = 'drone', param = null] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const key = screens[name] ? name : 'drone';
+  if (currentName && currentName !== key) screens[currentName].hide?.();
+  currentName = key;
+  const screen = screens[key];
+  screen.show?.(param || null);
+  if (main.firstChild !== screen.el) main.replaceChildren(screen.el);
+  for (const a of navButtons) a.classList.toggle('on', a.dataset.screen === key);
 }
 window.addEventListener('hashchange', route);
 route();
@@ -63,13 +77,13 @@ function applyTheme() {
 store.subscribe(applyTheme);
 applyTheme();
 
-// Space bar toggles the drone on a Mac keyboard (ignored while typing).
+// Space bar: play/stop on whichever screen is showing (ignored while typing).
 document.addEventListener('keydown', (e) => {
   const tag = /** @type {HTMLElement} */ (e.target).tagName;
-  if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(tag) && !location.hash.includes('routines')) {
-    e.preventDefault();
-    droneView.togglePlay();
-  }
+  if (e.code !== 'Space' || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(tag)) return;
+  e.preventDefault();
+  if (currentName === 'drone') droneView.togglePlay();
+  else if (player.getState().routine && location.hash.split('/').length > 2) routinesView.togglePlay();
 });
 
 // Save immediately if the page is being hidden (iPad lock, tab switch).

@@ -53,10 +53,9 @@ export function createDrone(initial) {
     instrument.output.chain(fade, level, getMasterInput());
   }
 
-  /** Bring the sounding voices in line with the current config. */
-  function applyChord({ attack = CHANGE_ATTACK } = {}) {
+  /** Bring the sounding voices in line with the current config, at `time`. */
+  function applyChord(time, { attack = CHANGE_ATTACK } = {}) {
     if (!instrument) return;
-    const time = Tone.now();
     const tones = buildChord(config);
     const wanted = new Set(tones.map((t) => t.id));
     for (const id of instrument.ids()) {
@@ -74,35 +73,39 @@ export function createDrone(initial) {
 
     isPlaying: () => playing,
 
-    /** Start with a fade-in. Call after unlockAudio(). */
-    start() {
+    /**
+     * Start with a fade-in. Call after unlockAudio().
+     * Every method takes an optional audio `time`, so the routine player can
+     * schedule changes sample-accurately from Tone.Transport callbacks.
+     * @param {number} [time]
+     */
+    start(time = Tone.now()) {
       ensureNodes();
       playing = true;
-      applyChord({ attack: 0.05 });
+      applyChord(time, { attack: 0.05 });
       // Fade from wherever the gain is now (it may be mid fade-out).
-      fade.gain.cancelScheduledValues(Tone.now());
-      fade.gain.rampTo(1, Math.max(0.05, config.fadeIn));
+      fade.gain.cancelScheduledValues(time);
+      fade.gain.rampTo(1, Math.max(0.05, config.fadeIn), time);
     },
 
-    /** Fade out, then release the voices at the end of the fade. */
-    stop() {
+    /** Fade out, then release the voices at the end of the fade. @param {number} [time] */
+    stop(time = Tone.now()) {
       if (!playing || !instrument) return;
       playing = false;
       const fadeTime = Math.max(0.05, config.fadeOut);
-      const end = Tone.now() + fadeTime;
-      fade.gain.cancelScheduledValues(Tone.now());
-      fade.gain.rampTo(0, fadeTime);
-      for (const id of instrument.ids()) instrument.noteOff(id, { time: end, release: 0.05 });
+      fade.gain.cancelScheduledValues(time);
+      fade.gain.rampTo(0, fadeTime, time);
+      for (const id of instrument.ids()) instrument.noteOff(id, { time: time + fadeTime, release: 0.05 });
     },
 
-    /** @param {Partial<DroneConfig>} patch */
-    update(patch) {
+    /** @param {Partial<DroneConfig>} patch @param {number} [time] */
+    update(patch, time = Tone.now()) {
       const prev = config;
       config = { ...config, ...patch };
       if (!instrument) return;
       if (config.volume !== prev.volume) level.volume.rampTo(toDb(config.volume), 0.08);
       if (config.timbre !== prev.timbre) instrument.setTimbre(config.timbre);
-      if (playing) applyChord();
+      if (playing) applyChord(time);
     },
   };
 }

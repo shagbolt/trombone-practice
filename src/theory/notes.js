@@ -142,6 +142,52 @@ export function spellAbove(rootName, semitones, letterSteps) {
 }
 
 /**
+ * Move a spelled note name by whole octaves: shiftOctave('D3', -1) → 'D2'.
+ * @param {string} name
+ * @param {number} octaves
+ */
+export function shiftOctave(name, octaves) {
+  const { letter, accidental, octave } = parseNoteParts(name);
+  return `${letter}${accidental}${octave + octaves}`;
+}
+
+/**
+ * Letter steps used to spell each chromatic degree above a major-key tonic:
+ * the scale degrees, plus ♭2, ♭3, ♯4, ♭6 and ♭7 for the notes in between.
+ */
+const DEGREE_STEPS = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+
+/**
+ * Spell the note `semitones` above (or below, if negative) a tonic, as it
+ * would be written in that major key. Chromatic notes get the usual
+ * ♭2 ♭3 ♯4 ♭6 ♭7 spellings.
+ *   spellInKey('Bb2', 4)   → 'D3'
+ *   spellInKey('D3', -1)   → 'C#3'
+ *   spellInKey('Bb2', 10)  → 'Ab3'
+ * @param {string} tonic e.g. "Bb2"
+ * @param {number} semitones
+ */
+export function spellInKey(tonic, semitones) {
+  const octaves = Math.floor(semitones / 12);
+  const within = semitones - octaves * 12;
+  return shiftOctave(spellAbove(tonic, within, DEGREE_STEPS[within]), octaves);
+}
+
+/**
+ * Attach the right octave number to a pitch-class name so it sounds at `midi`.
+ * Handles the B/C boundary: nameAtMidi('Cb', 59) → 'Cb4' (= B3).
+ * @param {string} pcName e.g. "Bb", "F#", "Cb"
+ * @param {number} midi
+ */
+export function nameAtMidi(pcName, midi) {
+  const base = octaveOf(midi);
+  for (const oct of [base, base + 1, base - 1]) {
+    if (parseNote(`${pcName}${oct}`) === midi) return `${pcName}${oct}`;
+  }
+  throw new Error(`${pcName} is not the pitch class of MIDI ${midi}`);
+}
+
+/**
  * Pretty form for display: "Bb2" → "B♭2", "F#3" → "F♯3".
  * @param {string} name
  */

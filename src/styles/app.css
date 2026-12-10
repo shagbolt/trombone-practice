@@ -493,3 +493,173 @@ input[type='range'] {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* ── Routines list ────────────────────────────────────────── */
+
+.routine-list {
+  display: grid;
+  gap: 10px;
+}
+
+.routine-card {
+  display: grid;
+  gap: 4px;
+  min-height: 72px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  text-decoration: none;
+}
+
+.routine-card:active {
+  border-color: var(--accent);
+}
+
+.routine-name {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.routine-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ── Player ───────────────────────────────────────────────── */
+
+.player-main,
+.player-side {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+@media (min-width: 900px) and (orientation: landscape), (min-width: 1100px) {
+  .player-screen {
+    grid-template-columns: 3fr minmax(320px, 2fr);
+  }
+}
+
+.player-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.back-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.panel h2.player-title {
+  font-size: 1.1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
+.exercise-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.exercise-label {
+  flex: 1;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.player-status {
+  font-size: clamp(1.4rem, 3.5vw, 2rem);
+  font-weight: 800;
+}
+
+.player-substatus {
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 1.4em;
+}
+
+.beat-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.beat-dots .dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.beat-dots .dot.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.beat-dots .dot:first-child.on {
+  background: var(--text);
+  border-color: var(--text);
+}
+
+.player-errors {
+  margin: 0;
+  padding: 12px 12px 12px 30px;
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--danger);
+}
+
+.notation {
+  color: var(--text);
+  background: var(--panel-2);
+  border-radius: 12px;
+  padding: 8px 12px;
+  min-height: 120px;
+}
+
+/* abcjs sets fill on its paths; CSS wins over presentation attributes. */
+.notation .playing,
+.notation .playing path {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.transport {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 10px;
+}
+
+.control {
+  min-height: 72px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-weight: 700;
+}
+
+.control:disabled,
+.play-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.transport .play-button {
+  min-height: 72px;
+}
