@@ -2,8 +2,11 @@
 
 A browser-based practice app for bass trombone. It plays drones and harmonic backgrounds under your warmups. It runs as a static site (no backend), on a Mac or on an iPad on a music stand.
 
-**Status:** Phases 1–3 are done: the Drone screen with equal or just tuning, a microphone pitch meter, and the warmup routine player with three starter routines.
-Next: Phase 4 (routine editor, export/import, iPad polish).
+**Status:** all four phases are done:
+- the Drone screen with equal or just tuning
+- a microphone pitch meter
+- the warmup routine player with three starter routines
+- a routine editor, JSON backup and import, and iPad polish (screen wake lock, Home Screen install, GitHub Pages deploy).
 
 ## Running it on the Mac
 
@@ -63,28 +66,58 @@ Open **Routines**, pick one, and tap **Play**.
 
 Timing runs on `Tone.Transport` in beats, so tempo changes take effect immediately and nothing uses `setTimeout`.
 
+## Editing routines
+
+On the **Routines** list:
+- **+ New routine** creates a routine.
+- **✎** edits a routine.
+- **↑ ↓** reorder the list.
+
+In the editor:
+- **Routine actions.** Rename the routine, **Duplicate** it or **Delete** it. **▶ Practice** jumps straight to the player.
+- **Exercise actions.** Tap an exercise to edit it. Use **↑ ↓** to reorder, **⧉** to duplicate, **🗑** to delete, and **+ Add exercise** to add one.
+- **Saving.** Every change saves as you type. There is no Save button.
+- **Preview.** This panel re-checks the exercise as you edit. It shows:
+  - any problems, in plain words (e.g. *Pattern, item 3: "x" isn't a note number*)
+  - the keys it will play
+  - how long it takes
+  - the first key in notation
+- **Imperfect exercises.** An exercise with problems is marked ⚠︎ in the list. It stays saved, but the player won't start it until it's fixed.
+
+## Settings, backup and import
+
+Your routines and settings live only in this browser's storage, so back them up now and then. Backups are also how you move routines between the Mac and the iPad.
+
+- **Export backup** downloads `trombone-practice-YYYY-MM-DD.json`. On the iPad it goes to Downloads in the Files app.
+- **Import…** reads a backup or a hand-written routine (see below). It first shows what's in the file and any exercises that need fixing. For a backup you then choose **Add its routines** or **Replace everything**.
+- **Restore starter routines** puts back any starter routine you deleted, leaving your own edits alone.
+- **Keep screen awake while practising** holds the screen on while a drone, backing chord or the pitch meter is running.
+- **Theme** switches between dark and light.
+- **Reset everything** returns the app to its first-run state.
+
 ## Adding a routine by hand
 
-A routine is a name and a list of exercises:
+You can type a routine in any text editor, save it as a `.json` file, and import it with **Settings → Import…**. A routine is a name and a list of exercises:
 
-```js
+```json
 {
-  id: 'my-flexibility',            // any unique text
-  name: 'My flexibility routine',
-  exercises: [
+  "name": "My flexibility routine",
+  "exercises": [
     {
-      name: 'Slurs on the F attachment',
-      start: 'F1',                 // first note; also the key's tonic for spelling
-      pattern: '0 7 12 7 | 0:4',   // semitones above start (see below)
-      tempo: 66,
-      reps: 6,
-      transpose: { rule: 'down' }, // 'down', 'up' or 'list'
-      range: { floor: 'C1', ceiling: 'F4', onLimit: 'stop' },
-      backing: { voicing: 'major', tuning: 'just', octaveDouble: true, register: 1 },
-    },
-  ],
+      "name": "Slurs on the F attachment",
+      "start": "F1",
+      "pattern": "0 7 12 7 | 0:4",
+      "tempo": 66,
+      "reps": 6,
+      "transpose": { "rule": "down" },
+      "range": { "floor": "C1", "ceiling": "F4", "onLimit": "stop" },
+      "backing": { "voicing": "major", "tuning": "just", "octaveDouble": true, "register": 1 }
+    }
+  ]
 }
 ```
+
+You can also import a list of routines (`[ {…}, {…} ]`) or a single exercise (`{ "pattern": "…" }`).
 
 Every field except `pattern` has a default, so leave out anything you don't need:
 
@@ -118,13 +151,7 @@ Every field except `pattern` has a default, so leave out anything you don't need
 
 Interval cheat sheet: m2 1, M2 2, m3 3, M3 4, P4 5, tritone 6, P5 7, m6 8, M6 9, m7 10, M7 11, octave 12. On the harmonic series above a pedal, partials 2–8 are 0, 7, 12, 16, 19, 22, 24.
 
-**Where to put it.** Phase 4 adds a routine editor and JSON import. Until then you can add a routine to `src/routine/starterRoutines.js`. The app copies the starter routines into saved settings on first run, so to see your change, clear the site's data or run this in the browser console:
-
-```js
-localStorage.removeItem('trombone-practice-companion'); location.reload();
-```
-
-This also resets your other settings. `npm test` checks every starter routine for mistakes.
+**Changing the built-in starter routines** means editing `src/routine/starterRoutines.js`. `npm test` checks each one. The app copies the starters into your saved routines on first run, so an edited starter appears after you delete the old copy and use **Settings → Restore starter routines**.
 
 ## Getting it onto the iPad
 
@@ -139,7 +166,21 @@ npm run dev:ipad
 Vite prints a `Network:` address such as `https://192.168.1.20:5173`. Open it in Safari on the iPad. Safari warns that the certificate is self-signed; tap **Show Details → visit this website**. You only need to do this once per certificate. The Mac must be awake and on the same network.
 *(Want no warning? Install [mkcert](https://github.com/FiloSottile/mkcert), create a cert for your Mac's IP, and install its root certificate profile on the iPad. That's more setup and usually not worth it.)*
 
-**2. Day-to-day: GitHub Pages (recommended).** It's free, always HTTPS, and doesn't need the Mac running. Phase 4 adds a GitHub Action that builds and deploys whenever you push. Then in Safari, use **Share → Add to Home Screen** so the app opens full-screen like a native app.
+**2. Day-to-day: GitHub Pages (recommended).** It's free, always HTTPS, and doesn't need the Mac running. The included workflow (`.github/workflows/deploy.yml`) runs the tests, builds the app and publishes it whenever you push to `main`.
+
+One-time setup:
+1. Create an empty repository on GitHub, e.g. `trombone-practice`.
+2. Push this project to it:
+   ```bash
+   git remote add origin https://github.com/<you>/trombone-practice.git
+   git push -u origin main
+   ```
+3. On GitHub, open the repository's **Settings → Pages** and set **Source** to **GitHub Actions**.
+4. Wait for the **Actions** tab to finish (about a minute). The app is then at `https://<you>.github.io/trombone-practice/`.
+
+**Install it on the iPad.** Open that address in Safari, then tap **Share → Add to Home Screen**. It gets its own icon and opens full-screen without Safari's toolbars.
+
+**Storage is per address.** Routines saved at the GitHub Pages address are separate from the ones at your Mac's dev address. Use Export/Import to move them.
 
 ### iPad audio notes
 
@@ -147,12 +188,13 @@ Vite prints a `Network:` address such as `https://192.168.1.20:5173`. Open it in
 - The app asks Safari to treat it as media playback, so the ring/silent switch doesn't mute it (Safari 17+). On an older iPad, flip the silent switch off.
 - If you switch apps and come back, sound resumes automatically or on your next tap.
 - While the meter is listening, the app switches Safari to record-and-play mode. Safari asks for mic permission each session.
+- **Screen wake lock:** needs Safari 16.4 or later. On iPadOS before 18.4 it doesn't work from a Home Screen web app, so use the app in a Safari tab there, or raise **Settings → Display & Brightness → Auto-Lock**.
 
 ## Project layout
 
 ```
 src/
-  main.js                  startup, navigation (#/drone, #/routines), theme
+  main.js                  startup, navigation (#/drone, #/routines/…, #/settings), theme
   theory/                  PURE music math, no DOM or audio, all unit-tested
     notes.js               note names ↔ MIDI ↔ Hz, cents, chord-tone spelling
     tuning.js              just ratios, deviation from ET, cents formatting
@@ -162,6 +204,7 @@ src/
     exercise.js            exercise defaults and validation (plain-English errors)
     sequence.js            keys for each rep (floor/ceiling stop or reverse) + beat timeline
     starterRoutines.js     the three built-in routines
+    library.js             PURE: create / duplicate / reorder / restore routines
   notation/abc.js          PURE: pattern in a key → bass-clef ABC with key signature,
                            accidentals per bar, ties across bar lines, beaming
   audio/
@@ -174,13 +217,19 @@ src/
     meter.js               PURE: pitchy analysis, smoothing, nearest just target, history
     detector.js            mic (or ?testtone) → analyser → readings ~30×/s
   store/store.js           the one settings store (localStorage, schema-versioned)
+  store/backup.js          PURE: export file, import parsing (backup, routine, list, exercise)
+  platform/wakeLock.js     keeps the screen on while anything plays or listens
   ui/dom.js                tiny DOM helpers + reusable controls
   ui/droneView.js          the Drone screen
   ui/pitchMeter.js         needle gauge, cents readout, history graph, mic settings
   ui/notation.js           abcjs rendering + current-note highlight
   ui/routinesView.js       routine list and player screen
+  ui/editorView.js         routine editor with live validation and preview
+  ui/settingsView.js       backup/import, starter routines, screen & theme, reset
   styles/app.css           dark/light themes, large touch targets
+public/                    app icon + web app manifest (Home Screen install)
 tests/                     Vitest unit tests
+.github/workflows/         GitHub Pages build + deploy
 ```
 
 ### How the pieces talk
@@ -193,6 +242,3 @@ tests/                     Vitest unit tests
 
 Plain JavaScript with JSDoc type comments and `// @ts-check`. VS Code checks types (via `jsconfig.json`) with no compile step.
 
-## Adding a routine by hand
-
-*(Arrives with Phase 3, along with the routine format reference.)*

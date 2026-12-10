@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * The Routines screen: a list of routines (#/routines) and the player for
- * one routine (#/routines/<id>).
+ * The Routines screen: the list of routines (#/routines), the player for one
+ * routine (#/routines/<id>) and its editor (#/routines/<id>/edit).
  */
 import { h, section, stepper, slider, toggle } from './dom.js';
 import { createNotation } from './notation.js';
@@ -9,6 +9,8 @@ import { createPitchMeter } from './pitchMeter.js';
 import { patternToAbc } from '../notation/abc.js';
 import { TEMPO_LIMITS } from '../audio/routinePlayer.js';
 import { prettyNote } from '../theory/notes.js';
+import { createEditorView } from './editorView.js';
+import { createRoutine, moveItem } from '../routine/library.js';
 
 /**
  * @param {import('../store/store.js').Store} store
@@ -19,19 +21,48 @@ export function createRoutinesView(store, player) {
   const list = h('div', { class: 'routine-list' });
   function renderList() {
     const routines = store.get().routines;
+    const move = (i, delta) => store.update((s) => (s.routines = moveItem(s.routines, i, delta)));
     list.replaceChildren(
-      ...routines.map((r) =>
-        h(
-          'a',
-          { class: 'routine-card', href: `#/routines/${encodeURIComponent(r.id)}` },
-          h('span', { class: 'routine-name' }, r.name),
-          h('span', { class: 'routine-meta' }, r.exercises.map((e) => e.name).join(' · ') || 'No exercises'),
-        ),
-      ),
+      ...routines.map((r, i) => {
+        const href = `#/routines/${encodeURIComponent(r.id)}`;
+        return h(
+          'div',
+          { class: 'routine-row' },
+          h(
+            'a',
+            { class: 'routine-card', href },
+            h('span', { class: 'routine-name' }, r.name || 'Untitled'),
+            h('span', { class: 'routine-meta' }, r.exercises.map((e) => e.name).join(' · ') || 'No exercises'),
+          ),
+          h('a', { class: 'icon-button', href: `${href}/edit`, 'aria-label': `Edit ${r.name}`, title: 'Edit' }, '✎'),
+          h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Move up', title: 'Move up', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
+          h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Move down', title: 'Move down', disabled: i === routines.length - 1, onclick: () => move(i, 1) }, '↓'),
+        );
+      }),
     );
-    if (!routines.length) list.append(h('p', { class: 'hint' }, 'No routines yet.'));
+    if (!routines.length) list.append(h('p', { class: 'hint' }, 'No routines yet. Create one, or restore the starters in Settings.'));
   }
-  const listScreen = h('div', { class: 'screen' }, section('Routines', list));
+  function newRoutine() {
+    let id = '';
+    store.update((s) => {
+      const out = createRoutine(s.routines);
+      s.routines = out.routines;
+      id = out.id;
+    });
+    location.hash = `#/routines/${encodeURIComponent(id)}/edit`;
+  }
+  const listScreen = h(
+    'div',
+    { class: 'screen' },
+    h(
+      'section',
+      { class: 'panel' },
+      h('div', { class: 'meter-head' }, h('h2', null, 'Routines'), h('button', { type: 'button', class: 'mic-button', onclick: newRoutine }, '+ New routine')),
+      list,
+      h('p', { class: 'hint' }, 'Tap a routine to practise it, ✎ to edit it. Back up or import routines in Settings.'),
+    ),
+  );
+  const editor = createEditorView(store, player);
 
   // ── Player ──────────────────────────────────────────────────
   const title = h('h2', { class: 'player-title' });
@@ -196,12 +227,20 @@ export function createRoutinesView(store, player) {
   /** @type {string | null} */
   let shownId = null;
 
-  /** Show the list (no id) or a routine's player. @param {string | null} id */
-  function show(id) {
+  /**
+   * Show the list (no id), a routine's player, or its editor (sub = 'edit').
+   * @param {string | null} id
+   * @param {string | null} [sub]
+   */
+  function show(id, sub = null) {
     if (!id) {
-      shownId = null;
       renderList();
       el.replaceChildren(listScreen);
+      return;
+    }
+    if (sub === 'edit') {
+      player.pause();
+      if (editor.show(id)) el.replaceChildren(editor.el);
       return;
     }
     const routine = store.get().routines.find((r) => r.id === id);
@@ -209,7 +248,10 @@ export function createRoutinesView(store, player) {
       location.hash = '#/routines';
       return;
     }
-    if (shownId !== id || !player.getState().routine) player.load(routine, 0);
+    // Reload only if it's a different routine or it was edited since loading,
+    // so popping over to the Drone screen doesn't lose your place.
+    const loaded = player.getState().routine;
+    if (shownId !== id || !loaded || JSON.stringify(loaded) !== JSON.stringify(routine)) player.load(routine, 0);
     shownId = id;
     el.replaceChildren(playerScreen);
   }

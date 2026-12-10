@@ -3,7 +3,7 @@
  * App entry point: creates the shared store and audio, builds the screens,
  * and handles navigation and the theme.
  *
- * Routes:  #/drone   #/routines   #/routines/<routine id>
+ * Routes:  #/drone   #/routines   #/routines/<id>   #/routines/<id>/edit   #/settings
  */
 import './styles/app.css';
 import { createStore } from './store/store.js';
@@ -12,6 +12,8 @@ import { createDrone } from './audio/drone.js';
 import { createRoutinePlayer } from './audio/routinePlayer.js';
 import { createDroneView } from './ui/droneView.js';
 import { createRoutinesView } from './ui/routinesView.js';
+import { createSettingsView } from './ui/settingsView.js';
+import { setWakeLockEnabled } from './platform/wakeLock.js';
 import { h } from './ui/dom.js';
 
 const store = createStore();
@@ -28,6 +30,7 @@ const player = createRoutinePlayer(store);
 // and starting the routine stops the drone.
 const droneView = createDroneView(store, drone, { onStart: () => player.pause() });
 const routinesView = createRoutinesView(store, player);
+const settingsView = createSettingsView(store, player);
 player.on((type) => {
   if (type === 'state' && player.getState().status === 'playing' && drone.isPlaying()) {
     drone.stop();
@@ -35,12 +38,17 @@ player.on((type) => {
   }
 });
 
-/** @type {Record<string, { el: HTMLElement, show?: (param: string | null) => void, hide?: () => void }>} */
-const screens = { drone: droneView, routines: routinesView };
+/** @type {Record<string, { el: HTMLElement, show?: (param: string | null, sub: string | null) => void, hide?: () => void }>} */
+const screens = { drone: droneView, routines: routinesView, settings: settingsView };
+const SCREEN_LABELS = { drone: 'Drone', routines: 'Routines', settings: '⚙︎' };
 
 // ── Header: navigation + theme ────────────────────────────────
 const navButtons = Object.keys(screens).map((name) =>
-  h('a', { class: 'nav-tab', href: `#/${name}`, dataset: { screen: name } }, name === 'drone' ? 'Drone' : 'Routines'),
+  h(
+    'a',
+    { class: 'nav-tab', href: `#/${name}`, dataset: { screen: name }, 'aria-label': name === 'settings' ? 'Settings' : null },
+    SCREEN_LABELS[name],
+  ),
 );
 const themeBtn = h('button', {
   type: 'button',
@@ -56,12 +64,12 @@ document.getElementById('app').append(
 
 let currentName = '';
 function route() {
-  const [name = 'drone', param = null] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  const [name = 'drone', param = null, sub = null] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const key = screens[name] ? name : 'drone';
   if (currentName && currentName !== key) screens[currentName].hide?.();
   currentName = key;
   const screen = screens[key];
-  screen.show?.(param || null);
+  screen.show?.(param || null, sub || null);
   if (main.firstChild !== screen.el) main.replaceChildren(screen.el);
   for (const a of navButtons) a.classList.toggle('on', a.dataset.screen === key);
 }
@@ -77,13 +85,17 @@ function applyTheme() {
 store.subscribe(applyTheme);
 applyTheme();
 
+// Keep-screen-awake setting.
+store.subscribe((s) => setWakeLockEnabled(s.keepAwake));
+setWakeLockEnabled(store.get().keepAwake);
+
 // Space bar: play/stop on whichever screen is showing (ignored while typing).
 document.addEventListener('keydown', (e) => {
   const tag = /** @type {HTMLElement} */ (e.target).tagName;
   if (e.code !== 'Space' || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(tag)) return;
   e.preventDefault();
   if (currentName === 'drone') droneView.togglePlay();
-  else if (player.getState().routine && location.hash.split('/').length > 2) routinesView.togglePlay();
+  else if (/^#\/routines\/[^/]+$/.test(location.hash)) routinesView.togglePlay();
 });
 
 // Save immediately if the page is being hidden (iPad lock, tab switch).

@@ -128,3 +128,45 @@ export function toggle({ value, label, onChange }) {
   set(value);
   return { el, set };
 }
+
+/**
+ * Labelled text input (or textarea). Calls onInput on every keystroke.
+ * @param {{ label: string, value: string, onInput: (v: string) => void, placeholder?: string,
+ *           multiline?: boolean, mono?: boolean, short?: boolean, hint?: string }} o
+ */
+export function textField({ label, value, onInput, placeholder = '', multiline = false, mono = false, short = false, hint }) {
+  const input = /** @type {HTMLInputElement} */ (
+    h(multiline ? 'textarea' : 'input', {
+      class: `text-input${mono ? ' mono' : ''}${short ? ' short' : ''}`,
+      placeholder,
+      rows: multiline ? 3 : null,
+      // Notes and patterns aren't prose: no autocorrect or capitalisation.
+      autocapitalize: 'off',
+      autocorrect: 'off',
+      autocomplete: 'off',
+      spellcheck: false,
+      oninput: () => onInput(input.value),
+    })
+  );
+  const el = h(
+    'label',
+    { class: 'field' },
+    h('span', { class: 'field-label' }, label),
+    input,
+    hint ? h('span', { class: 'field-hint' }, hint) : null,
+  );
+  const set = (v) => {
+    if (document.activeElement !== input) input.value = v ?? '';
+  };
+  set(value);
+  return { el, set, input };
+}
+
+/**
+ * A labelled row holding any control.
+ * @param {string} label
+ * @param {Node} control
+ */
+export function labelled(label, control) {
+  return h('div', { class: 'field' }, h('span', { class: 'field-label' }, label), control);
+}

@@ -12,6 +12,9 @@
  */
 import { analyzeBuffer } from './meter.js';
 import { getRawContext, unlockAudio, setAudioSessionType } from '../audio/engine.js';
+import { keepAwake } from '../platform/wakeLock.js';
+
+let detectorCount = 0;
 
 /**
  * Analysis window. 8192 samples ≈ 170 ms at 48 kHz: long enough to hold
@@ -34,6 +37,7 @@ const INTERVAL_MS = 33;
  * @param {{ onFrame: (f: Frame) => void, getMinDb: () => number }} opts
  */
 export function createDetector({ onFrame, getMinDb }) {
+  const wakeReason = `mic-${++detectorCount}`;
   /** @type {MediaStream | null} */
   let stream = null;
   /** @type {AudioNode | null} */
@@ -91,6 +95,7 @@ export function createDetector({ onFrame, getMinDb }) {
       }
       source.connect(analyser);
       raf = requestAnimationFrame(loop);
+      keepAwake(wakeReason, true);
     },
 
     stop() {
@@ -100,6 +105,7 @@ export function createDetector({ onFrame, getMinDb }) {
       stopTestTone?.();
       stream = source = analyser = stopTestTone = null;
       setAudioSessionType('playback');
+      keepAwake(wakeReason, false);
     },
   };
 }

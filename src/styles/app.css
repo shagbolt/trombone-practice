@@ -663,3 +663,295 @@ input[type='range'] {
 .transport .play-button {
   min-height: 72px;
 }
+
+/* ── Forms (editor, settings) ─────────────────────────────── */
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* 17px text: iOS Safari zooms the page into any input smaller than 16px. */
+.text-input {
+  font: inherit;
+  font-size: 17px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 52px;
+  width: 100%;
+}
+
+textarea.text-input {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.text-input.mono {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.text-input.short {
+  max-width: 10em;
+}
+
+.text-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.field-grid {
+  display: grid;
+  /* Each column is wide enough for a − value + stepper. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.field-grid .stepper-value {
+  min-width: 5.5em;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button-row .control {
+  min-height: 52px;
+  padding: 0 18px;
+  flex: 1 1 auto;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.control.danger {
+  color: var(--danger);
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.icon-button {
+  min-width: 52px;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ── Routine list rows, exercise rows ─────────────────────── */
+
+.routine-row,
+.exercise-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.routine-row .routine-card,
+.exercise-pick {
+  flex: 1;
+  min-width: 0;
+}
+
+.exercise-list {
+  display: grid;
+  gap: 8px;
+}
+
+.exercise-pick {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  padding: 10px 14px;
+  min-height: 60px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+.exercise-pick .routine-meta {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exercise-row.on .exercise-pick {
+  border-color: var(--accent);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+/* ── Editor layout ────────────────────────────────────────── */
+
+.editor-main,
+.editor-side,
+.editor-form {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+@media (min-width: 900px) and (orientation: landscape), (min-width: 1100px) {
+  .editor-screen {
+    grid-template-columns: minmax(340px, 2fr) 3fr;
+  }
+  .editor-main {
+    position: sticky;
+    top: 86px;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
+  }
+}
+
+.preview-summary {
+  display: grid;
+  gap: 4px;
+}
+
+.subrow {
+  display: grid;
+  gap: 10px;
+}
+
+/* ── Settings ─────────────────────────────────────────────── */
+
+.settings-screen {
+  max-width: 760px;
+}
+
+.settings-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--good-faint);
+}
+
+.settings-message.error {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.import-panel {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--accent);
+}
+
+.import-panel ul {
+  margin: 0;
+  padding-left: 22px;
+}
+
+/* ── Touch polish ─────────────────────────────────────────── */
+
+/* No hover on an iPad: give every press visible feedback instead. */
+button:active:not(:disabled),
+.nav-tab:active,
+.routine-card:active,
+.icon-button:active,
+.link-button:active {
+  filter: brightness(1.25);
+  transform: translateY(1px);
+}
+
+/* No long-press callout (copy/share) on controls. */
+button,
+a {
+  -webkit-touch-callout: none;
+}
+
+/* Stop the page rubber-banding when you drag a slider near the edge. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+/* Narrow screens: drop the app title so the tabs fit. */
+@media (max-width: 640px) {
+  .app-header h1 {
+    display: none;
+  }
+  .app-header nav {
+    margin-right: auto;
+  }
+  .nav-tab,
+  .theme-toggle {
+    padding: 0 12px;
+  }
+}
+
+/* Let grid columns shrink below their content's natural width (no sideways scroll). */
+.screen {
+  grid-template-columns: minmax(0, 1fr);
+}
+.screen > *,
+.editor-form > *,
+.panel > * {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .screen {
+    padding: 10px;
+  }
+  .app-header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .nav-tab,
+  .theme-toggle {
+    font-size: 0.9rem;
+  }
+  /* Exercise rows: name on its own line, buttons underneath. */
+  .exercise-row {
+    flex-wrap: wrap;
+  }
+  .exercise-row .exercise-pick {
+    flex-basis: 100%;
+  }
+  .exercise-row .icon-button {
+    flex: 1;
+  }
+}

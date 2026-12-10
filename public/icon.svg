@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon: an abstract trombone (slide + bell) in brass on the dark theme colour. -->
+  <rect width="512" height="512" rx="112" fill="#111418"/>
+  <g fill="none" stroke="#e0a63c" stroke-width="26" stroke-linecap="round">
+    <path d="M128 196 H330"/>
+    <path d="M128 316 H286"/>
+    <path d="M128 196 A60 60 0 0 0 128 316"/>
+    <path d="M286 316 A60 60 0 0 0 286 196"/>
+  </g>
+  <path d="M322 183 C382 183 406 150 428 104 L428 288 C406 242 382 209 322 209 Z" fill="#e0a63c"/>
+</svg>

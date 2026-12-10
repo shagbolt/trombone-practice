@@ -19,6 +19,8 @@ export const SCHEMA_VERSION = 1;
 export const DEFAULT_SETTINGS = {
   schema: SCHEMA_VERSION,
   theme: /** @type {'dark' | 'light'} */ ('dark'),
+  /** Keep the screen on while something is playing or listening. */
+  keepAwake: true,
   a4: 440,
   drone: {
     root: 'Bb2',

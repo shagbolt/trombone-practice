@@ -12,6 +12,9 @@ import * as Tone from 'tone';
 import { getMasterInput } from './engine.js';
 import { createPadSynth } from './instruments/padSynth.js';
 import { buildChord } from '../theory/chords.js';
+import { keepAwake } from '../platform/wakeLock.js';
+
+let droneCount = 0;
 
 /** How quickly tones react to live edits (seconds). */
 const CHANGE_ATTACK = 0.35;
@@ -36,6 +39,7 @@ export function createDrone(initial) {
   /** @type {DroneConfig} */
   let config = { ...initial };
   let playing = false;
+  const wakeReason = `drone-${++droneCount}`; // keeps the screen on while sounding
 
   // Audio nodes are created lazily, after the first tap has unlocked audio.
   /** @type {import('./instruments/padSynth.js').Instrument | null} */
@@ -82,6 +86,7 @@ export function createDrone(initial) {
     start(time = Tone.now()) {
       ensureNodes();
       playing = true;
+      keepAwake(wakeReason, true);
       applyChord(time, { attack: 0.05 });
       // Fade from wherever the gain is now (it may be mid fade-out).
       fade.gain.cancelScheduledValues(time);
@@ -92,6 +97,7 @@ export function createDrone(initial) {
     stop(time = Tone.now()) {
       if (!playing || !instrument) return;
       playing = false;
+      keepAwake(wakeReason, false);
       const fadeTime = Math.max(0.05, config.fadeOut);
       fade.gain.cancelScheduledValues(time);
       fade.gain.rampTo(0, fadeTime, time);
